@@ -104,11 +104,48 @@
 
     </section>
 
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+
+        <div class="rounded-xl border border-slate-700 bg-slate-900 p-5">
+            <h2 class="text-lg font-semibold text-slate-100 mb-4">
+                Asset Category Distribution
+            </h2>
+
+            <div class="relative h-72">
+                <canvas
+                    id="assetCategoryChart"
+                    role="img"
+                    aria-label="Distribution of subdomains, exposed ports, and discovered emails"
+                ></canvas>
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-700 bg-slate-900 p-5">
+            <h2 class="text-lg font-semibold text-slate-100 mb-4">
+                Asset Observations by Target
+            </h2>
+
+            <div class="relative h-72">
+                <canvas
+                    id="targetAssetChart"
+                    role="img"
+                    aria-label="Stacked asset observation counts for each target"
+                ></canvas>
+            </div>
+        </div>
+
+    </section>
+
 </div>
 
 <script id="analytics-data" type="application/json">
 {{ analytics | tojson }}
 </script>
+
+<script
+    id="asset-analytics-data"
+    type="application/json"
+>{{ asset_analytics | tojson }}</script>
 
 <script src="/static/js/analytics.js" defer></script>
 

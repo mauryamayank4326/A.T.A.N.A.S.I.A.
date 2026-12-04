@@ -32,3 +32,26 @@ class AnalyticsOverviewResponse(BaseModel):
     asset_distribution: list[AssetDistributionMetric]
     port_distribution: list[PortDistributionMetric] = Field(default_factory=list)
     service_distribution: list[ServiceDistributionMetric] = Field(default_factory=list)
+
+
+class AssetCategoryMetric(BaseModel):
+    asset_type: str = Field(min_length=1)
+    count: int = Field(ge=0)
+
+
+class TargetAssetMetric(BaseModel):
+    target_id: str
+    target_domain: str
+    subdomains: int = Field(ge=0)
+    exposed_ports: int = Field(ge=0)
+    discovered_emails: int = Field(ge=0)
+    total_assets: int = Field(ge=0)
+
+
+class AssetAnalyticsResponse(BaseModel):
+    total_subdomains: int = Field(ge=0)
+    total_exposed_ports: int = Field(ge=0)
+    total_discovered_emails: int = Field(ge=0)
+    total_asset_observations: int = Field(ge=0)
+    category_distribution: list[AssetCategoryMetric] = Field(default_factory=list)
+    target_distribution: list[TargetAssetMetric] = Field(default_factory=list)

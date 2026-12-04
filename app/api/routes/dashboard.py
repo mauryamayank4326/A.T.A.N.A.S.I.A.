@@ -8,7 +8,10 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db_session
-from app.services.dashboard.analytics import get_analytics_overview
+from app.services.dashboard.analytics import (
+    get_analytics_overview,
+    get_asset_analytics,
+)
 from app.services.dashboard.overview import get_dashboard_overview
 from app.services.dashboard.targets import get_target_by_id, list_targets
 from app.services.dashboard.telemetry import get_telemetry
@@ -54,6 +57,7 @@ async def analytics_page(
     """Render persisted reconnaissance analytics."""
 
     analytics = await get_analytics_overview(session)
+    asset_analytics = await get_asset_analytics(session)
 
     return templates.TemplateResponse(
         request=request,
@@ -61,6 +65,7 @@ async def analytics_page(
         context={
             "request": request,
             "analytics": analytics,
+            "asset_analytics": asset_analytics.model_dump(mode="json"),
         },
     )
 

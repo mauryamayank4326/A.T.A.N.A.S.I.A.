@@ -19,24 +19,24 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.36.0
-- **Lifecycle:** Day 36 / 50
+- **Development milestone:** 0.38.0
+- **Lifecycle:** Day 38 / 50
 
-Build two additional analytics views:
-1. Port distribution: identify the most frequently observed exposed ports.
-2. Service distribution: identify the most frequently identified services, including records whose service name is unknown.
+By the end of Day 38, the analytics dashboard should answer:
+- How many subdomains, exposed ports, and discovered emails have been recorded?
+- Which asset category contributes the largest number of observations?
+- Which targets have the largest recorded asset footprint?
+- How does the asset composition differ between targets?
 
-By the end of Day 37, the dashboard should provide:
-- A ranked view of commonly observed ports.
-- A service identification distribution.
-- Counts that accurately represent persisted reconnaissance observations.
-- API responses suitable for Chart.js.
-- Regression tests for aggregation, ordering, and missing service names.
+Expected deliverables
+1. Asset-category distribution.
+2. Per-target asset distribution.
+3. A cross-category asset summary.
+4. Two additional dashboard visualizations.
+5. API and service-level regression tests.
 
-Important counting rule
-An ExposedPort record represents an observation associated with a scan, host, port, and protocol. Therefore, today's charts count exposed-port observations, not necessarily unique machines or unique network services.
+Counting rule: These metrics count persisted database records. They are not necessarily counts of unique real-world assets. For example, the same subdomain discovered in two scans may contribute two records, depending on the persistence model.
 
-For example, if port 443 appears on ten different hosts, the count is ten observations.
 ### Dashboard design direction
 
 The interface will follow a security operations center (SOC) aesthetic:

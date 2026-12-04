@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 from app.models import (
@@ -8,6 +10,7 @@ from app.models import (
     Subdomain,
     Target,
 )
+from app.schemas.analytics import AssetAnalyticsResponse
 from app.services.dashboard.analytics import get_analytics_overview
 
 
@@ -132,3 +135,51 @@ async def test_analytics_service_zero_record_behavior(db_session):
     assert data["total_discovered_emails"] == 0
     assert all(item["count"] == 0 for item in data["scan_status_distribution"])
     assert all(item["count"] == 0 for item in data["asset_distribution"])
+
+
+@pytest.mark.asyncio
+async def test_asset_analytics_endpoint_returns_empty_response(async_client):
+    response = await async_client.get("/api/v1/analytics/assets")
+
+    assert response.status_code == 200
+    data = response.json()
+    parsed = AssetAnalyticsResponse.model_validate(data)
+
+    assert data == parsed.model_dump(mode="json")
+    assert {item["asset_type"] for item in data["category_distribution"]} == {
+        "Subdomains",
+        "Exposed Ports",
+        "Discovered Emails",
+    }
+    assert data["total_subdomains"] == 0
+    assert data["total_exposed_ports"] == 0
+    assert data["total_discovered_emails"] == 0
+    assert data["total_asset_observations"] == 0
+    assert data["target_distribution"] == []
+
+
+def test_asset_analytics_endpoint_includes_targets_without_observations(client):
+    async def create_target():
+        async with client.app.state.db_session_factory() as session:
+            target = Target(domain="empty-assets.example")
+            session.add(target)
+            await session.commit()
+            return str(target.id)
+
+    target_id = asyncio.run(create_target())
+    response = client.get("/api/v1/analytics/assets")
+
+    assert response.status_code == 200
+    data = response.json()
+    parsed = AssetAnalyticsResponse.model_validate(data)
+
+    assert data == parsed.model_dump(mode="json")
+    assert len(data["target_distribution"]) == 1
+    assert data["target_distribution"][0] == {
+        "target_id": target_id,
+        "target_domain": "empty-assets.example",
+        "subdomains": 0,
+        "exposed_ports": 0,
+        "discovered_emails": 0,
+        "total_assets": 0,
+    }
