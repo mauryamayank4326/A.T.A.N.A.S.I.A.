@@ -9,6 +9,12 @@ from app.models import (
     Scan,
     ScanStatus,
     Subdomain,
+    Target,
+)
+from app.schemas.analytics import (
+    AssetAnalyticsResponse,
+    AssetCategoryMetric,
+    TargetAssetMetric,
 )
 
 
@@ -168,3 +174,118 @@ async def get_service_distribution(
         }
         for row in result.all()
     ]
+
+
+async def get_asset_analytics(session) -> AssetAnalyticsResponse:
+    """
+    Aggregate persisted asset observations globally and by target.
+
+    Each category is queried independently to avoid inflated counts
+    caused by joining multiple one-to-many relationships together.
+    """
+
+    # Include all targets, even those without discovered assets.
+    target_statement = select(Target.id, Target.domain).order_by(Target.domain.asc())
+    target_result = await session.execute(target_statement)
+
+    target_counts: dict[str, dict[str, object]] = {}
+
+    for row in target_result.all():
+        target_key = str(row.id)
+        target_counts[target_key] = {
+            "target_id": target_key,
+            "target_domain": row.domain,
+            "subdomains": 0,
+            "exposed_ports": 0,
+            "discovered_emails": 0,
+        }
+
+    async def collect_counts(model, category: str) -> int:
+        statement = (
+            select(
+                Target.id.label("target_id"),
+                func.count(model.id).label("record_count"),
+            )
+            .select_from(model)
+            .join(Scan, model.scan_id == Scan.id)
+            .join(Target, Scan.target_id == Target.id)
+            .group_by(Target.id)
+        )
+
+        result = await session.execute(statement)
+        total = 0
+
+        for row in result.all():
+            count = int(row.record_count)
+            target_key = str(row.target_id)
+
+            # A target may have been removed or filtered by another
+            # application-level process; do not create unknown targets.
+            if target_key in target_counts:
+                target_counts[target_key][category] = count
+
+            total += count
+
+        return total
+
+    total_subdomains = await collect_counts(
+        Subdomain,
+        "subdomains",
+    )
+    total_exposed_ports = await collect_counts(
+        ExposedPort,
+        "exposed_ports",
+    )
+    total_discovered_emails = await collect_counts(
+        DiscoveredEmail,
+        "discovered_emails",
+    )
+
+    category_distribution = [
+        AssetCategoryMetric(
+            asset_type="Subdomains",
+            count=total_subdomains,
+        ),
+        AssetCategoryMetric(
+            asset_type="Exposed Ports",
+            count=total_exposed_ports,
+        ),
+        AssetCategoryMetric(
+            asset_type="Discovered Emails",
+            count=total_discovered_emails,
+        ),
+    ]
+
+    target_distribution = []
+
+    for item in target_counts.values():
+        subdomains = int(item["subdomains"])
+        exposed_ports = int(item["exposed_ports"])
+        discovered_emails = int(item["discovered_emails"])
+
+        target_distribution.append(
+            TargetAssetMetric(
+                target_id=str(item["target_id"]),
+                target_domain=str(item["target_domain"]),
+                subdomains=subdomains,
+                exposed_ports=exposed_ports,
+                discovered_emails=discovered_emails,
+                total_assets=(subdomains + exposed_ports + discovered_emails),
+            )
+        )
+
+    target_distribution.sort(
+        key=lambda item: (
+            -item.total_assets,
+            item.target_domain.lower(),
+        )
+    )
+
+    return AssetAnalyticsResponse(
+        total_subdomains=total_subdomains,
+        total_exposed_ports=total_exposed_ports,
+        total_discovered_emails=total_discovered_emails,
+        total_asset_observations=(total_subdomains + total_exposed_ports + total_discovered_emails),
+        category_distribution=category_distribution,
+        target_distribution=target_distribution,
+    )

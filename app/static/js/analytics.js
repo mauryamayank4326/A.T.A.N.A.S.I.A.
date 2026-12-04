@@ -119,3 +119,92 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 });
+
+function initializeAssetAnalytics(assetData) {
+    const categoryCanvas = document.getElementById(
+        "assetCategoryChart"
+    );
+
+    const targetCanvas = document.getElementById(
+        "targetAssetChart"
+    );
+
+    if (typeof Chart === "undefined") {
+        return;
+    }
+
+    if (categoryCanvas && !Chart.getChart(categoryCanvas)) {
+        const categories = assetData.category_distribution ?? [];
+
+        new Chart(categoryCanvas, {
+            type: "doughnut",
+            data: {
+                labels: categories.map(item => item.asset_type),
+                datasets: [{
+                    label: "Asset Observations",
+                    data: categories.map(item => item.count),
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+            },
+        });
+    }
+
+    if (targetCanvas && !Chart.getChart(targetCanvas)) {
+        const targets = assetData.target_distribution ?? [];
+
+        new Chart(targetCanvas, {
+            type: "bar",
+            data: {
+                labels: targets.map(item => item.target_domain),
+                datasets: [
+                    {
+                        label: "Subdomains",
+                        data: targets.map(item => item.subdomains),
+                    },
+                    {
+                        label: "Exposed Ports",
+                        data: targets.map(item => item.exposed_ports),
+                    },
+                    {
+                        label: "Discovered Emails",
+                        data: targets.map(item => item.discovered_emails),
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        stacked: true,
+                    },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                        },
+                    },
+                },
+            },
+        });
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const assetDataElement = document.getElementById("asset-analytics-data");
+
+    if (!assetDataElement) {
+        return;
+    }
+
+    try {
+        const assetData = JSON.parse(assetDataElement.textContent);
+        initializeAssetAnalytics(assetData);
+    } catch {
+        console.error("Unable to initialize asset analytics.");
+    }
+});

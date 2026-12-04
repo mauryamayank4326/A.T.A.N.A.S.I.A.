@@ -31,11 +31,16 @@ def test_dashboard_analytics_page_renders(client):
     assert "assetDistributionChart" in response.text
     assert "portDistributionChart" in response.text
     assert "serviceDistributionChart" in response.text
+    assert "assetCategoryChart" in response.text
+    assert "targetAssetChart" in response.text
     assert "Exposed Port Distribution" in response.text
     assert "Service Identification Distribution" in response.text
+    assert "Asset Category Distribution" in response.text
+    assert "Asset Observations by Target" in response.text
     assert 'aria-label="Most frequently observed exposed ports"' in response.text
     assert 'aria-label="Distribution of identified services"' in response.text
     assert "/static/js/analytics.js" in response.text
+    assert 'id="asset-analytics-data"' in response.text
 
 
 def test_dashboard_stylesheet_is_mounted(client):
