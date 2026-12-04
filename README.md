@@ -19,23 +19,28 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.38.0
-- **Lifecycle:** Day 38 / 50
+- **Development milestone:** 0.39.0
+- **Lifecycle:** Day 39 / 50
 
-By the end of Day 38, the analytics dashboard should answer:
-- How many subdomains, exposed ports, and discovered emails have been recorded?
-- Which asset category contributes the largest number of observations?
-- Which targets have the largest recorded asset footprint?
-- How does the asset composition differ between targets?
+Today's objectives
+1. Create a reusable CSV export service.
+2. Export reconnaissance data by scan.
+3. Support separate exports for:
+   - Subdomains
+   - Exposed ports
+   - Discovered emails
+4. Add a downloadable FastAPI endpoint.
+5. Protect against CSV formula injection.
+6. Test empty datasets, special characters, and invalid scan IDs.
+Expected API
+Method	Endpoint	Purpose
+GET	/api/v1/exports/scans/{scan_id}/subdomains.csv	Export subdomains
+GET	/api/v1/exports/scans/{scan_id}/ports.csv	Export exposed ports
+GET	/api/v1/exports/scans/{scan_id}/emails.csv	Export discovered emails
 
-Expected deliverables
-1. Asset-category distribution.
-2. Per-target asset distribution.
-3. A cross-category asset summary.
-4. Two additional dashboard visualizations.
-5. API and service-level regression tests.
-
-Counting rule: These metrics count persisted database records. They are not necessarily counts of unique real-world assets. For example, the same subdomain discovered in two scans may contribute two records, depending on the persistence model.
+Each endpoint should return a downloadable CSV file with a suitable filename and content type.
+Export design
+The initial implementation uses in-memory CSV generation with io.StringIO. This is appropriate for bounded, ordinary scan exports. Large exports can later be converted to streaming responses.example, the same subdomain discovered in two scans may contribute two records, depending on the persistence model.
 
 ### Dashboard design direction
 
