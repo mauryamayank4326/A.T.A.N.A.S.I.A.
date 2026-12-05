@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from app.config import get_settings
+from app.core.validation import InputValidationError
 from app.services.recon.shodan import (
     ShodanAuthenticationError,
     ShodanRateLimitError,
@@ -66,6 +67,34 @@ async def test_shodan_search_success(monkeypatch):
     assert result.observations[0].ip == "203.0.113.10"
     assert result.observations[0].port == 443
     assert result.observations[0].hostnames == ("www.example.com",)
+
+
+@pytest.mark.asyncio
+async def test_shodan_rejects_invalid_domain(monkeypatch):
+    settings = configured_settings(monkeypatch)
+
+    async with httpx.AsyncClient() as client:
+        with pytest.raises(InputValidationError):
+            await search_shodan_hosts(
+                domain="not-a-domain",
+                client=client,
+                api_key=settings.shodan_api_key,
+            )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("max_results", [True, 0, 101])
+async def test_shodan_rejects_invalid_max_results(monkeypatch, max_results):
+    settings = configured_settings(monkeypatch)
+
+    async with httpx.AsyncClient() as client:
+        with pytest.raises(InputValidationError):
+            await search_shodan_hosts(
+                domain="example.com",
+                client=client,
+                api_key=settings.shodan_api_key,
+                max_results=max_results,
+            )
 
 
 @pytest.mark.asyncio

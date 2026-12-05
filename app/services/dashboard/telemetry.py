@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import Select, asc, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.validation import escape_like_pattern, validate_search_text
 from app.models.discovered_email import DiscoveredEmail
 from app.models.exposed_port import ExposedPort
 from app.models.scan import Scan
@@ -72,11 +73,6 @@ def validate_pagination(page: int, page_size: int) -> None:
         raise ValueError("page_size must be between 1 and 100")
 
 
-def escape_like(value: str) -> str:
-    """Escape LIKE wildcards so search behaves as literal substring matching."""
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
 def apply_pagination(
     statement: Select,
     *,
@@ -108,10 +104,14 @@ def apply_scan_filter(
 
 
 def search_subdomains(statement: Select, query: str | None) -> Select:
-    if not query or not query.strip():
+    if query is None:
         return statement
 
-    pattern = f"%{escape_like(query.strip())}%"
+    search_text = validate_search_text(query)
+    if not search_text:
+        return statement
+
+    pattern = f"%{escape_like_pattern(search_text)}%"
     return statement.where(
         or_(
             Subdomain.fqdn.ilike(pattern, escape="\\"),
@@ -121,10 +121,14 @@ def search_subdomains(statement: Select, query: str | None) -> Select:
 
 
 def search_ports(statement: Select, query: str | None) -> Select:
-    if not query or not query.strip():
+    if query is None:
         return statement
 
-    pattern = f"%{escape_like(query.strip())}%"
+    search_text = validate_search_text(query)
+    if not search_text:
+        return statement
+
+    pattern = f"%{escape_like_pattern(search_text)}%"
     return statement.where(
         or_(
             ExposedPort.host.ilike(pattern, escape="\\"),
@@ -134,10 +138,14 @@ def search_ports(statement: Select, query: str | None) -> Select:
 
 
 def search_emails(statement: Select, query: str | None) -> Select:
-    if not query or not query.strip():
+    if query is None:
         return statement
 
-    pattern = f"%{escape_like(query.strip())}%"
+    search_text = validate_search_text(query)
+    if not search_text:
+        return statement
+
+    pattern = f"%{escape_like_pattern(search_text)}%"
     return statement.where(
         or_(
             DiscoveredEmail.email_address.ilike(pattern, escape="\\"),

@@ -8,7 +8,10 @@ from typing import Any
 import httpx
 from pydantic import SecretStr
 
-from app.services.recon.whois_lookup import normalize_domain
+from app.core.validation import (
+    normalize_domain,
+    validate_bounded_integer,
+)
 
 SHODAN_SEARCH_URL = "https://api.shodan.io/shodan/host/search"
 MAX_RESULTS_LIMIT = 100
@@ -120,6 +123,12 @@ async def search_shodan_hosts(
 ) -> ShodanSearchResult:
     """Search Shodan for indexed hosts associated with a domain."""
     normalized_domain = normalize_domain(domain)
+    max_results = validate_bounded_integer(
+        max_results,
+        minimum=1,
+        maximum=100,
+        field_name="max_results",
+    )
 
     if not isinstance(api_key, SecretStr):
         raise ShodanConfigurationError("Shodan API key must be a SecretStr.")
@@ -128,12 +137,6 @@ async def search_shodan_hosts(
 
     if not secret:
         raise ShodanConfigurationError("Shodan API key is not configured.")
-
-    if isinstance(max_results, bool) or not isinstance(max_results, int):
-        raise ValueError("max_results must be an integer.")
-
-    if not 1 <= max_results <= MAX_RESULTS_LIMIT:
-        raise ValueError(f"max_results must be between 1 and {MAX_RESULTS_LIMIT}.")
 
     query = f"hostname:{normalized_domain}"
 

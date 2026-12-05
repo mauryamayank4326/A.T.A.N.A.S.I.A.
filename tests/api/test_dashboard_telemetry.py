@@ -7,6 +7,7 @@ from html import unescape
 from urllib.parse import parse_qs, urlparse
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.models.discovered_email import DiscoveredEmail
@@ -318,17 +319,31 @@ def test_telemetry_searches_each_observation_type(
     assert "older@example.com" not in response.text
 
 
+@pytest.mark.parametrize("wildcard", ["%", "_", "\\"])
 def test_telemetry_search_treats_like_wildcards_literally(
     client: TestClient,
     target: Target,
+    wildcard: str,
 ):
     _create_observations(client, target)
 
-    response = client.get("/dashboard/telemetry?subdomain_query=%25")
+    response = client.get(
+        "/dashboard/telemetry",
+        params={"subdomain_query": wildcard},
+    )
 
     assert response.status_code == 200
     assert "older.example.com" not in response.text
     assert "newer.example.com" not in response.text
+
+
+def test_telemetry_rejects_oversized_search(client: TestClient):
+    response = client.get(
+        "/dashboard/telemetry",
+        params={"subdomain_query": "a" * 201},
+    )
+
+    assert response.status_code == 422
 
 
 def test_telemetry_rejects_invalid_target_uuid(client: TestClient):

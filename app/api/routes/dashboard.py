@@ -156,9 +156,9 @@ async def dashboard_telemetry(
     subdomain_page: Annotated[int | None, Query(ge=1)] = None,
     port_page: Annotated[int | None, Query(ge=1)] = None,
     email_page: Annotated[int | None, Query(ge=1)] = None,
-    subdomain_query: Annotated[str | None, Query()] = None,
-    port_query: Annotated[str | None, Query()] = None,
-    email_query: Annotated[str | None, Query()] = None,
+    subdomain_query: Annotated[str | None, Query(max_length=200)] = None,
+    port_query: Annotated[str | None, Query(max_length=200)] = None,
+    email_query: Annotated[str | None, Query(max_length=200)] = None,
 ):
     """Render persisted reconnaissance telemetry."""
 
