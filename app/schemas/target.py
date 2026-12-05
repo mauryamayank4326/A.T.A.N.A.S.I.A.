@@ -1,18 +1,12 @@
 """Pydantic schemas for reconnaissance targets."""
 
-import re
 from typing import Annotated
 from uuid import UUID
 
 from pydantic import Field, field_validator
 
+from app.core.validation import normalize_domain
 from app.schemas.common import ORMReadSchema, RequestSchema
-
-DOMAIN_PATTERN = re.compile(
-    r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
-    r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
-    re.IGNORECASE,
-)
 
 
 class TargetCreate(RequestSchema):
@@ -32,13 +26,7 @@ class TargetCreate(RequestSchema):
     @classmethod
     def validate_domain(cls, value: str) -> str:
         """Normalize and validate a DNS domain."""
-
-        domain = value.lower().rstrip(".")
-
-        if not DOMAIN_PATTERN.fullmatch(domain):
-            raise ValueError("A valid DNS domain is required.")
-
-        return domain
+        return normalize_domain(value)
 
 
 class TargetRead(ORMReadSchema):

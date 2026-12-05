@@ -19,19 +19,29 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.40.0
-- **Lifecycle:** Day 40 / 50
+- **Development milestone:** 0.41.0
+- **Lifecycle:** Day 41 / 50
 
-CSV is convenient for spreadsheets, but it is not ideal for preserving structured relationships and types. A normalized JSON export provides:
+M.A.U.R.Y.A. accepts target domains, scan parameters, ports, search filters, UUIDs, and potentially URLs from users or external sources. These values can be malformed or deliberately crafted.
 
-- A stable schema version for downstream integrations.
-- Separate collections for subdomains, exposed ports, and discovered emails.
-- Scan and target metadata in a predictable location.
-- UUIDs and timestamps serialized consistently.
-- Explicit null values rather than ambiguous empty strings.
-- Deterministic ordering for repeatable exports and tests.
+Potential failure modes include:
 
-Engineering rule: The export layer should represent persisted reconnaissance observations. It must not invent correlations between observations or expose API credentials, internal exceptions, or database implementation details.
+- Invalid domains reaching reconnaissance providers.
+- SQL LIKE filters interpreting user-supplied wildcard characters unexpectedly.
+- Invalid ports or excessively large port lists exhausting resources.
+- URL inputs targeting localhost, private networks, or cloud metadata services.
+- Control characters or formula-like values appearing in exported reports.
+- Overlong strings causing unexpected memory, database, or logging behavior.
+- Validation errors leaking internal implementation details.
+
+Day 41 deliverables:
+
+1. A shared input-validation module.
+2. Strict domain and port validation.
+3. Safe search-filter handling.
+4. Defensive URL validation for any future URL-fetching workflow.
+5. Consistent API validation errors.
+6. Tests for malformed, boundary, and adversarial input.
 
 ### Dashboard design direction
 

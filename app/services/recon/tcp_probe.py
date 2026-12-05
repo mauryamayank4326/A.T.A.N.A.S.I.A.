@@ -10,6 +10,14 @@ from enum import Enum
 from time import perf_counter
 from typing import ClassVar
 
+from app.core.validation import (
+    InputValidationError,
+    validate_bounded_integer,
+    validate_finite_positive_float,
+    validate_port,
+    validate_port_list,
+)
+
 
 class TCPProbeError(ValueError):
     """Raised when TCP probe configuration is invalid."""
@@ -71,13 +79,12 @@ def _validate_host(host: str) -> str:
     return host.strip()
 
 
-def _validate_port(port: int) -> None:
-    """Validate a TCP port number."""
-    if isinstance(port, bool) or not isinstance(port, int):
-        raise TCPProbeError("Port must be an integer.")
-
-    if not 1 <= port <= 65535:
-        raise TCPProbeError("Port must be between 1 and 65535.")
+def _validate_port(port: int) -> int:
+    """Validate a TCP port using the shared port validator."""
+    try:
+        return validate_port(port)
+    except InputValidationError as exc:
+        raise TCPProbeError(str(exc)) from exc
 
 
 async def grab_tcp_banner(
@@ -88,14 +95,12 @@ async def grab_tcp_banner(
 ) -> str | None:
     """Read an initial banner from an authorized TCP service."""
     normalized_host = _validate_host(host)
-    _validate_port(port)
+    port = _validate_port(port)
 
-    if (
-        isinstance(timeout_seconds, bool)
-        or not isinstance(timeout_seconds, int | float)
-        or timeout_seconds <= 0
-    ):
-        raise TCPProbeError("Timeout must be a positive number.")
+    try:
+        timeout_seconds = validate_finite_positive_float(timeout_seconds)
+    except InputValidationError as exc:
+        raise TCPProbeError(str(exc)) from exc
 
     if (
         isinstance(max_banner_bytes, bool)
@@ -202,14 +207,12 @@ async def probe_tcp_port(
 ) -> TCPPortObservation:
     """Probe one TCP port using a normal TCP connection."""
     normalized_host = _validate_host(host)
-    _validate_port(port)
+    port = _validate_port(port)
 
-    if (
-        isinstance(timeout_seconds, bool)
-        or not isinstance(timeout_seconds, int | float)
-        or timeout_seconds <= 0
-    ):
-        raise TCPProbeError("Timeout must be a positive number.")
+    try:
+        timeout_seconds = validate_finite_positive_float(timeout_seconds)
+    except InputValidationError as exc:
+        raise TCPProbeError(str(exc)) from exc
 
     started_at = perf_counter()
 
@@ -272,27 +275,30 @@ async def scan_tcp_ports(
     """Probe multiple TCP ports with bounded concurrency."""
     normalized_host = _validate_host(host)
 
-    if (
-        isinstance(max_concurrency, bool)
-        or not isinstance(max_concurrency, int)
-        or max_concurrency < 1
-    ):
-        raise TCPProbeError("max_concurrency must be a positive integer.")
-
     if not isinstance(ports, list | tuple):
         raise TCPProbeError("Ports must be provided as a list or tuple.")
 
+    try:
+        ports = validate_port_list(list(ports), max_ports=256)
+    except InputValidationError as exc:
+        raise TCPProbeError(str(exc)) from exc
+
+    try:
+        max_concurrency = validate_bounded_integer(
+            max_concurrency,
+            minimum=1,
+            maximum=100,
+            field_name="max_concurrency",
+        )
+    except InputValidationError as exc:
+        raise TCPProbeError(str(exc)) from exc
+
+    try:
+        timeout_seconds = validate_finite_positive_float(timeout_seconds)
+    except InputValidationError as exc:
+        raise TCPProbeError(str(exc)) from exc
+
     normalized_ports = tuple(dict.fromkeys(ports))
-
-    for port in normalized_ports:
-        _validate_port(port)
-
-    if (
-        isinstance(timeout_seconds, bool)
-        or not isinstance(timeout_seconds, int | float)
-        or timeout_seconds <= 0
-    ):
-        raise TCPProbeError("Timeout must be a positive number.")
 
     semaphore = asyncio.Semaphore(max_concurrency)
 

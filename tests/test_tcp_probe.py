@@ -104,12 +104,43 @@ async def test_scan_tcp_ports_rejects_invalid_port():
 
 
 @pytest.mark.asyncio
+async def test_scan_tcp_ports_rejects_too_many_ports():
+    with pytest.raises(TCPProbeError):
+        await scan_tcp_ports(
+            host="127.0.0.1",
+            ports=list(range(1, 258)),
+        )
+
+
+@pytest.mark.asyncio
 async def test_scan_tcp_ports_rejects_invalid_concurrency():
     with pytest.raises(TCPProbeError):
         await scan_tcp_ports(
             host="127.0.0.1",
             ports=[80],
             max_concurrency=0,
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("timeout_seconds", [0, -1, float("inf"), float("nan")])
+async def test_scan_tcp_ports_rejects_invalid_timeout(timeout_seconds):
+    with pytest.raises(TCPProbeError):
+        await scan_tcp_ports(
+            host="127.0.0.1",
+            ports=[80],
+            timeout_seconds=timeout_seconds,
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("max_concurrency", [101, True])
+async def test_scan_tcp_ports_rejects_out_of_range_concurrency(max_concurrency):
+    with pytest.raises(TCPProbeError):
+        await scan_tcp_ports(
+            host="127.0.0.1",
+            ports=[80],
+            max_concurrency=max_concurrency,
         )
 
 
