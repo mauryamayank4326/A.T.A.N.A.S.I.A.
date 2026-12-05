@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +11,11 @@ from app.services.exports.csv_export import (
     export_emails_csv,
     export_ports_csv,
     export_subdomains_csv,
+)
+from app.services.exports.json_export import (
+    JSONExportDataError,
+    JSONExportScanNotFoundError,
+    build_scan_json_report,
 )
 
 router = APIRouter(
@@ -86,4 +91,45 @@ async def download_emails(
         session,
         scan_id,
         f"scan-{scan_id}-emails.csv",
+    )
+
+@router.get(
+    "/scans/{scan_id}.json",
+    response_class=Response,
+    summary="Download normalized reconnaissance JSON",
+)
+async def export_scan_json(
+    scan_id: Annotated[UUID, Path()],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> Response:
+    try:
+        report = await build_scan_json_report(
+            session=session,
+            scan_id=scan_id,
+        )
+    except JSONExportScanNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail="Scan not found.",
+        ) from exc
+    except JSONExportDataError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="The scan report could not be generated.",
+        ) from exc
+
+    content = report.model_dump_json(
+        indent=2,
+        exclude_none=False,
+    )
+
+    return Response(
+        content=content,
+        media_type="application/json",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="maurya-scan-{scan_id}.json"'
+            ),
+            "X-Content-Type-Options": "nosniff",
+        },
     )

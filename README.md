@@ -19,28 +19,19 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.39.0
-- **Lifecycle:** Day 39 / 50
+- **Development milestone:** 0.40.0
+- **Lifecycle:** Day 40 / 50
 
-Today's objectives
-1. Create a reusable CSV export service.
-2. Export reconnaissance data by scan.
-3. Support separate exports for:
-   - Subdomains
-   - Exposed ports
-   - Discovered emails
-4. Add a downloadable FastAPI endpoint.
-5. Protect against CSV formula injection.
-6. Test empty datasets, special characters, and invalid scan IDs.
-Expected API
-Method	Endpoint	Purpose
-GET	/api/v1/exports/scans/{scan_id}/subdomains.csv	Export subdomains
-GET	/api/v1/exports/scans/{scan_id}/ports.csv	Export exposed ports
-GET	/api/v1/exports/scans/{scan_id}/emails.csv	Export discovered emails
+CSV is convenient for spreadsheets, but it is not ideal for preserving structured relationships and types. A normalized JSON export provides:
 
-Each endpoint should return a downloadable CSV file with a suitable filename and content type.
-Export design
-The initial implementation uses in-memory CSV generation with io.StringIO. This is appropriate for bounded, ordinary scan exports. Large exports can later be converted to streaming responses.example, the same subdomain discovered in two scans may contribute two records, depending on the persistence model.
+- A stable schema version for downstream integrations.
+- Separate collections for subdomains, exposed ports, and discovered emails.
+- Scan and target metadata in a predictable location.
+- UUIDs and timestamps serialized consistently.
+- Explicit null values rather than ambiguous empty strings.
+- Deterministic ordering for repeatable exports and tests.
+
+Engineering rule: The export layer should represent persisted reconnaissance observations. It must not invent correlations between observations or expose API credentials, internal exceptions, or database implementation details.
 
 ### Dashboard design direction
 
