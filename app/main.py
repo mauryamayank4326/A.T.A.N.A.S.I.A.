@@ -29,9 +29,12 @@ from app.exceptions import APIError
 from app.handlers import (
     api_error_handler,
     http_error_handler,
+    outbound_policy_error_handler,
     unexpected_error_handler,
     validation_error_handler,
 )
+from app.services.security.outbound_policy import OutboundPolicyError
+from app.services.security.provider_client import create_provider_client
 
 
 def create_lifespan(
@@ -41,8 +44,9 @@ def create_lifespan(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
-        """Initialize and release application database resources."""
+        """Initialize and release application resources."""
         engine = create_database_engine(settings)
+        provider_http_client = create_provider_client(settings.http_timeout_seconds)
 
         try:
             await initialize_database(engine)
@@ -52,10 +56,14 @@ def create_lifespan(
             application.state.settings = settings
             application.state.db_engine = engine
             application.state.db_session_factory = session_factory
+            application.state.provider_http_client = provider_http_client
 
             yield
         finally:
-            await dispose_database(engine)
+            try:
+                await provider_http_client.aclose()
+            finally:
+                await dispose_database(engine)
 
     return lifespan
 
@@ -80,6 +88,10 @@ def create_application(
     )
 
     application.add_exception_handler(APIError, api_error_handler)
+    application.add_exception_handler(
+        OutboundPolicyError,
+        outbound_policy_error_handler,
+    )
     application.add_exception_handler(
         RequestValidationError,
         validation_error_handler,

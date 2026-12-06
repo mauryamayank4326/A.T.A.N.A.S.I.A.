@@ -8,6 +8,12 @@ from typing import Any
 
 import httpx
 
+from app.services.security.outbound_policy import OutboundPolicyError, validate_outbound_url
+from app.services.security.provider_hosts import (
+    CRTSH_ALLOWED_HOSTS,
+    validate_provider_redirect,
+)
+
 logger = logging.getLogger(__name__)
 
 CRTSH_URL = "https://crt.sh/"
@@ -97,13 +103,37 @@ async def fetch_subdomains(
         raise ValueError("A valid fully qualified domain is required.")
 
     try:
-        response = await client.get(
+        endpoint = validate_outbound_url(
             CRTSH_URL,
+            allowed_hosts=CRTSH_ALLOWED_HOSTS,
+        )
+    except OutboundPolicyError as exc:
+        raise CRTShError("Certificate Transparency endpoint is not allowed.") from exc
+
+    try:
+        response = await client.get(
+            endpoint,
             params={
                 "q": f"%.{normalized_domain}",
                 "output": "json",
             },
+            follow_redirects=False,
         )
+
+        if response.is_redirect:
+            try:
+                validate_provider_redirect(
+                    str(response.request.url),
+                    response.headers.get("location"),
+                    allowed_hosts=CRTSH_ALLOWED_HOSTS,
+                )
+            except OutboundPolicyError as exc:
+                raise CRTShError(
+                    "Certificate Transparency returned a disallowed redirect."
+                ) from exc
+
+            raise CRTShError("Certificate Transparency redirects are not supported.")
+
         response.raise_for_status()
 
     except httpx.TimeoutException as exc:

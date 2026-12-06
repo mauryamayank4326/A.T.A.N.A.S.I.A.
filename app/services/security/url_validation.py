@@ -7,6 +7,24 @@ from urllib.parse import urlsplit
 from app.core.validation import InputValidationError
 
 
+def validate_hostname(hostname: str) -> str:
+    """Normalize a hostname and reject local or non-public IP destinations."""
+    normalized = hostname.rstrip(".").lower()
+
+    if normalized in {"localhost", "localhost.localdomain"}:
+        raise InputValidationError("Localhost URLs are not allowed.")
+
+    try:
+        address = ipaddress.ip_address(normalized)
+    except ValueError:
+        return normalized
+
+    if not address.is_global:
+        raise InputValidationError("Non-public IP addresses are not allowed.")
+
+    return normalized
+
+
 def validate_http_url(value: str) -> str:
     """
     Perform defensive URL pre-validation.
@@ -51,20 +69,6 @@ def validate_http_url(value: str) -> str:
     if port is not None and not 1 <= port <= 65535:
         raise InputValidationError("URL port is invalid.")
 
-    hostname = parsed.hostname.rstrip(".").lower()
-
-    if hostname in {"localhost", "localhost.localdomain"}:
-        raise InputValidationError("Localhost URLs are not allowed.")
-
-    try:
-        address = ipaddress.ip_address(hostname)
-    except ValueError:
-        # DNS names require resolution and connection-time checks.
-        pass
-    else:
-        if not address.is_global:
-            raise InputValidationError(
-                "Non-public IP addresses are not allowed."
-            )
+    validate_hostname(parsed.hostname)
 
     return candidate

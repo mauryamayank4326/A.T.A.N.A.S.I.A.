@@ -5,15 +5,54 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 from typing import Any
+from uuid import UUID
 
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.observability import request_id_context
 from app.exceptions import APIError
+from app.services.security.outbound_policy import OutboundPolicyError
 
 logger = logging.getLogger(__name__)
+
+
+def _request_identifier(request: Request) -> str:
+    request_id = getattr(request.state, "request_id", None)
+
+    if isinstance(request_id, str) and request_id != "-":
+        return request_id
+
+    supplied_id = request.headers.get("X-Request-ID")
+
+    if supplied_id is not None:
+        try:
+            return str(UUID(supplied_id))
+        except ValueError:
+            pass
+
+    return "-"
+
+
+def _log_safe_failure(
+    request: Request,
+    exc: Exception,
+    *,
+    message: str,
+    level: int,
+) -> None:
+    token = request_id_context.set(_request_identifier(request))
+
+    try:
+        logger.log(
+            level,
+            message,
+            extra={"error_type": type(exc).__name__},
+        )
+    finally:
+        request_id_context.reset(token)
 
 
 def _validation_field(location: tuple[Any, ...]) -> str:
@@ -33,6 +72,30 @@ async def api_error_handler(
             "error": {
                 "code": exc.code,
                 "message": exc.message,
+                "details": [],
+            }
+        },
+    )
+
+
+async def outbound_policy_error_handler(
+    request: Request,
+    exc: OutboundPolicyError,
+) -> JSONResponse:
+    """Return a safe response without exposing destination or resolver details."""
+    _log_safe_failure(
+        request,
+        exc,
+        message="Outbound destination rejected",
+        level=logging.WARNING,
+    )
+
+    return JSONResponse(
+        status_code=400,
+        content={
+            "error": {
+                "code": "OUTBOUND_DESTINATION_REJECTED",
+                "message": "The requested outbound destination is not permitted.",
                 "details": [],
             }
         },
@@ -101,10 +164,12 @@ async def unexpected_error_handler(
     request: Request,
     exc: Exception,
 ) -> JSONResponse:
-    """Log unexpected failures and return a generic response."""
-    logger.exception(
-        "Unhandled application exception",
-        extra={"path": request.url.path},
+    """Log only the error category and request ID, then return a generic response."""
+    _log_safe_failure(
+        request,
+        exc,
+        message="Unhandled application exception",
+        level=logging.ERROR,
     )
 
     return JSONResponse(

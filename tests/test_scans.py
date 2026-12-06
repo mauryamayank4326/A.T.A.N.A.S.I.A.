@@ -61,3 +61,20 @@ def test_create_scan_rejects_extra_fields(
     )
 
     assert response.status_code == 422
+
+
+def test_create_scan_rejects_user_supplied_provider_endpoint(
+    client: TestClient,
+    target,
+) -> None:
+    """Scan requests may select a target but cannot override provider URLs."""
+    response = client.post(
+        "/api/v1/scans",
+        json={
+            "target_id": str(target.id),
+            "endpoint_url": "https://attacker.test/collect",
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"

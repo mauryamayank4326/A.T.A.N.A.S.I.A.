@@ -12,6 +12,11 @@ from app.core.validation import (
     normalize_domain,
     validate_bounded_integer,
 )
+from app.services.security.outbound_policy import OutboundPolicyError, validate_outbound_url
+from app.services.security.provider_hosts import (
+    SHODAN_ALLOWED_HOSTS,
+    validate_provider_redirect,
+)
 
 SHODAN_SEARCH_URL = "https://api.shodan.io/shodan/host/search"
 MAX_RESULTS_LIMIT = 100
@@ -138,17 +143,39 @@ async def search_shodan_hosts(
     if not secret:
         raise ShodanConfigurationError("Shodan API key is not configured.")
 
+    try:
+        endpoint = validate_outbound_url(
+            SHODAN_SEARCH_URL,
+            allowed_hosts=SHODAN_ALLOWED_HOSTS,
+        )
+    except OutboundPolicyError as exc:
+        raise ShodanConfigurationError("Shodan endpoint is not allowed.") from exc
+
     query = f"hostname:{normalized_domain}"
 
     try:
         response = await client.get(
-            SHODAN_SEARCH_URL,
+            endpoint,
             params={
                 "key": secret,
                 "query": query,
                 "minify": "true",
             },
+            follow_redirects=False,
         )
+
+        if response.is_redirect:
+            try:
+                validate_provider_redirect(
+                    str(response.request.url),
+                    response.headers.get("location"),
+                    allowed_hosts=SHODAN_ALLOWED_HOSTS,
+                )
+            except OutboundPolicyError as exc:
+                raise ShodanRequestError("Shodan returned a disallowed redirect.") from exc
+
+            raise ShodanRequestError("Shodan redirects are not supported.")
+
         response.raise_for_status()
 
     except httpx.TimeoutException as exc:
