@@ -19,8 +19,8 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.41.0
-- **Lifecycle:** Day 41 / 50
+- **Development milestone:** 0.42.0
+- **Lifecycle:** Day 42 / 50
 
 Why SSRF matters
 Server-Side Request Forgery (SSRF) occurs when an attacker can influence a server-side request and cause the application to contact a destination that should not be accessible.
