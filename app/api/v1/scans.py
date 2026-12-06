@@ -27,17 +27,16 @@ def build_recon_tasks(
     *,
     domain: str,
     shodan_api_key,
-    http_timeout_seconds: float,
+    client: httpx.AsyncClient,
 ) -> list[ReconTask]:
     """Build the named reconnaissance tasks for a target scan."""
 
     async def shodan_callable():
-        async with httpx.AsyncClient(timeout=http_timeout_seconds) as client:
-            return await search_shodan_hosts(
-                domain=domain,
-                client=client,
-                api_key=shodan_api_key,
-            )
+        return await search_shodan_hosts(
+            domain=domain,
+            client=client,
+            api_key=shodan_api_key,
+        )
 
     async def tcp_callable():
         return await scan_tcp_ports(
@@ -106,7 +105,7 @@ async def create_scan(
         tasks = build_recon_tasks(
             domain=target.domain,
             shodan_api_key=settings.shodan_api_key,
-            http_timeout_seconds=settings.http_timeout_seconds,
+            client=request.app.state.provider_http_client,
         )
 
         await run_scan_lifecycle(

@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_application
+from app.services.security.pinned_transport import PinnedAsyncHTTPTransport
 
 
 def test_health_endpoint(tmp_path: Path) -> None:
@@ -23,6 +24,11 @@ def test_health_endpoint(tmp_path: Path) -> None:
 
     with TestClient(application) as client:
         response = client.get("/api/v1/health")
+        provider_http_client = application.state.provider_http_client
+        assert provider_http_client.is_closed is False
+        assert provider_http_client._trust_env is False
+        assert provider_http_client.follow_redirects is False
+        assert isinstance(provider_http_client._transport, PinnedAsyncHTTPTransport)
 
     assert response.status_code == 200
     assert response.json() == {
@@ -32,6 +38,7 @@ def test_health_endpoint(tmp_path: Path) -> None:
     }
 
     assert database_path.exists()
+    assert provider_http_client.is_closed is True
 
 
 def test_application_uses_supplied_settings(tmp_path: Path) -> None:
@@ -51,6 +58,7 @@ def test_application_uses_supplied_settings(tmp_path: Path) -> None:
         assert application.state.settings is settings
         assert application.state.db_engine.url.database == str(database_path)
         assert application.state.db_session_factory is not None
+        assert application.state.provider_http_client is not None
 
 
 def test_api_routes_use_configured_prefix(tmp_path: Path) -> None:

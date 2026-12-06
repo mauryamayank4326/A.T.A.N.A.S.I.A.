@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from app.services.recon.crtsh import (
+    CRTSH_URL,
     CRTShError,
     _extract_hostnames,
     fetch_subdomains,
@@ -33,6 +34,7 @@ def test_extract_hostnames_normalizes_and_deduplicates() -> None:
 @pytest.mark.asyncio
 async def test_fetch_subdomains_success() -> None:
     """Retrieve and normalize a successful crt.sh response."""
+    assert CRTSH_URL == "https://crt.sh/"
 
     records = [
         {"name_value": "www.example.com\napi.example.com"},
@@ -40,6 +42,9 @@ async def test_fetch_subdomains_success() -> None:
     ]
 
     def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.scheme == "https"
+        assert request.url.host == "crt.sh"
+        assert request.url.path == "/"
         return httpx.Response(200, json=records)
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
@@ -49,6 +54,43 @@ async def test_fetch_subdomains_success() -> None:
         "api.example.com",
         "www.example.com",
     ]
+
+
+@pytest.mark.asyncio
+async def test_fetch_subdomains_rejects_endpoint_outside_fixed_allowlist(monkeypatch) -> None:
+    import app.services.recon.crtsh as crtsh
+
+    monkeypatch.setattr(crtsh, "CRTSH_URL", "https://crt.sh.attacker.test/")
+    called = False
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal called
+        called = True
+        return httpx.Response(200, json=[])
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(CRTShError):
+            await fetch_subdomains("example.com", client)
+
+    assert called is False
+
+
+@pytest.mark.asyncio
+async def test_fetch_subdomains_does_not_follow_provider_redirect() -> None:
+    requested_hosts = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requested_hosts.append(request.url.host)
+        return httpx.Response(302, headers={"Location": "https://attacker.test/"})
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        follow_redirects=True,
+    ) as client:
+        with pytest.raises(CRTShError, match="disallowed redirect"):
+            await fetch_subdomains("example.com", client)
+
+    assert requested_hosts == ["crt.sh"]
 
 
 @pytest.mark.asyncio
