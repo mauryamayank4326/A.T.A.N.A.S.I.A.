@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from app.services.recon.resilience import request_with_retry
 from app.services.security.outbound_policy import OutboundPolicyError, validate_outbound_url
 from app.services.security.provider_hosts import (
     CRTSH_ALLOWED_HOSTS,
@@ -111,13 +112,16 @@ async def fetch_subdomains(
         raise CRTShError("Certificate Transparency endpoint is not allowed.") from exc
 
     try:
-        response = await client.get(
-            endpoint,
-            params={
-                "q": f"%.{normalized_domain}",
-                "output": "json",
-            },
-            follow_redirects=False,
+        response = await request_with_retry(
+            lambda: client.get(
+                endpoint,
+                params={
+                    "q": f"%.{normalized_domain}",
+                    "output": "json",
+                },
+                follow_redirects=False,
+            ),
+            method="GET",
         )
 
         if response.is_redirect:

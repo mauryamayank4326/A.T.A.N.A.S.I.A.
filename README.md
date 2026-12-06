@@ -19,36 +19,24 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.42.0
-- **Lifecycle:** Day 42 / 50
+- **Development milestone:** 0.43.0
+- **Lifecycle:** Day 43 / 50
 
-Why SSRF matters
-Server-Side Request Forgery (SSRF) occurs when an attacker can influence a server-side request and cause the application to contact a destination that should not be accessible.
+Day 43 introduces a shared resilience layer for external reconnaissance providers.
 
-Potential targets include:
+Objectives
 
-- Loopback services such as 127.0.0.1.
-- Private network addresses.
-- Link-local addresses and cloud metadata services.
-- Internal databases and administrative interfaces.
-- Services reachable only from the application's deployment network.
-- Public hostnames that resolve to prohibited IP addresses.
+- Define explicit connect, read, write, and pool timeouts.
+- Add bounded retries with exponential backoff and jitter.
+- Respect Retry-After for HTTP 429 responses, within a configured maximum.
+- Retry only transient failures.
+- Avoid retrying non-idempotent requests automatically.
+- Keep concurrency bounded to prevent overwhelming providers.
+- Preserve provider-specific error types and safe error messages.
+- Ensure retry logic never bypasses Day 42's destination allowlists or redirect restrictions.
+Expected outcome
 
-A simple URL check is insufficient. For example, a hostname may initially resolve to a public address but later resolve to a private address. Redirects can also send a request to a different destination.
-
-Day 42 deliverables
-
-1. Centralized outbound URL policy.
-2. DNS resolution and IP-address validation.
-3. Redirect destination restrictions.
-4. A safe outbound HTTP client boundary.
-5. Restricted handling of user-controlled destinations.
-6. Tests for private addresses, DNS failures, and redirect behavior.
-7. Regression protection for existing crt.sh and Shodan integrations.
-
-Core rule: Never allow an untrusted URL to determine an outbound network destination without enforcing the destination policy at connection time.
-
-The outbound URL boundary is split across `app/services/security/url_validation.py` for URL and hostname policy, `app/services/security/dns_validation.py` for resolution and public-IP checks, and `app/services/security/pinned_transport.py` for connecting the socket to a validated IP while preserving the original hostname for TLS verification. The transport applies policy on every request, including redirects. The API accepts target domains, not arbitrary fetch URLs; URLs submitted for future analysis must remain data and must not be fetched by the application server. Shodan and crt.sh use fixed application-controlled endpoint constants and a shared client configured without environment proxies or automatic redirects. Provider redirects are validated against the exact provider allowlist and rejected because neither integration supports following them.
+A temporary outage at Shodan or crt.sh should not immediately fail an entire reconnaissance run. The application should make a small, controlled number of attempts and then report a clear provider-level failure.
 
 ### Dashboard design direction
 
