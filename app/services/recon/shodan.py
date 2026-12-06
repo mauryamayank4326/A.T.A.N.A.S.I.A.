@@ -12,6 +12,7 @@ from app.core.validation import (
     normalize_domain,
     validate_bounded_integer,
 )
+from app.services.recon.resilience import request_with_retry
 from app.services.security.outbound_policy import OutboundPolicyError, validate_outbound_url
 from app.services.security.provider_hosts import (
     SHODAN_ALLOWED_HOSTS,
@@ -154,14 +155,17 @@ async def search_shodan_hosts(
     query = f"hostname:{normalized_domain}"
 
     try:
-        response = await client.get(
-            endpoint,
-            params={
-                "key": secret,
-                "query": query,
-                "minify": "true",
-            },
-            follow_redirects=False,
+        response = await request_with_retry(
+            lambda: client.get(
+                endpoint,
+                params={
+                    "key": secret,
+                    "query": query,
+                    "minify": "true",
+                },
+                follow_redirects=False,
+            ),
+            method="GET",
         )
 
         if response.is_redirect:
