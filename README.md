@@ -19,28 +19,73 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.44.0
-- **Lifecycle:** Day 44 / 50
+- **Development milestone:** 0.45.0
+- **Lifecycle:** Day 45 / 50
 
 Objectives
+1. Validate the complete scan lifecycle from API request to persisted results.
+2. Verify that provider failures do not silently corrupt scan state.
+3. Test input validation and outbound security protections.
+4. Confirm retry and timeout behavior under simulated provider failures.
+5. Verify persistence rollback and concurrent database behavior.
+6. Test CSV and JSON export endpoints.
+7. Confirm error responses do not leak credentials, internal paths, or raw exceptions.
+8. Run the full regression suite and prepare the Week 9 security-hardening milestone report.
 
-1. Verify SQLite Write-Ahead Logging (WAL) behavior.
-2. Test simultaneous database readers and writers.
-3. Validate transaction commit and rollback behavior.
-4. Detect and handle SQLite database lock contention.
-5. Confirm that concurrent scans do not create duplicate observations.
-6. Verify foreign-key constraints and referential integrity.
-7. Measure database operation duration under concurrent workloads.
-8. Ensure application sessions are isolated and correctly closed.
+Expected end-to-end workflow
 
-Expected outcomes
+User submits scan request
+          |
+          v
+API input validation
+          |
+          v
+Create pending scan
+          |
+          v
+Transition scan to RUNNING
+          |
+          v
+Execute reconnaissance tasks
+          |
+          +------> crt.sh
+          |
+          +------> Shodan
+          |
+          +------> TCP probing
+          |
+          +------> Email harvesting
+          |
+          v
+Collect task results
+          |
+          v
+Persist observations transactionally
+          |
+          v
+Transition scan to COMPLETED
+          |
+          v
+Dashboard and export endpoints
 
-- Concurrent reconnaissance writes should not silently lose observations.
-- Failed transactions should roll back completely.
-- Readers should remain able to access committed data while a writer is active.
-- Duplicate observations should be prevented by database constraints.
-- Database lock errors should be surfaced and handled predictably.
-- All test cases should use isolated temporary databases.
+
+Failure path:
+Provider or persistence failure
+          |
+          v
+Capture safe failure information
+          |
+          v
+Mark scan FAILED
+          |
+          v
+Preserve rollback guarantees
+          |
+          v
+Return controlled error information
+
+
+Integration concern: The Day 29/Day 28 design has a known consistency gap because persistence can commit before the scan is marked completed. Day 45 must explicitly test this case. It must not claim atomic scan completion until transaction ownership has been redesigned and verified.
 
 ### Dashboard design direction
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -112,10 +113,15 @@ async def persist_execution_report(
         )
 
     try:
+        persistence_scan_id = UUID(scan_id)
+    except ValueError as exc:
+        raise ValueError("scan_id must be a valid UUID") from exc
+
+    try:
         async with session.begin():
             persistence_summary = await persist_reconnaissance_results(
                 session=session,
-                scan_id=scan_id,
+                scan_id=persistence_scan_id,
                 shodan_result=shodan_value,
                 tcp_observations=tcp_observations,
             )
