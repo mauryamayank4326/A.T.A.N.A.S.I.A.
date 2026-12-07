@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import ipaddress
@@ -72,10 +71,7 @@ def validate_outbound_url(
         raise OutboundPolicyError("Non-public IP destinations are prohibited.")
 
     if allowed_hosts is not None:
-        normalized_allowlist = {
-            normalize_outbound_hostname(host)
-            for host in allowed_hosts
-        }
+        normalized_allowlist = {normalize_outbound_hostname(host) for host in allowed_hosts}
 
         if hostname not in normalized_allowlist:
             raise OutboundPolicyError("Destination host is not allowlisted.")

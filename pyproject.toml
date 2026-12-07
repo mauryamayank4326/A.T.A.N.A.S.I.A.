@@ -15,7 +15,8 @@ asyncio_mode = "auto"
 addopts = [
     "-ra",
     "--strict-config",
-    "--strict-markers"
+    "--strict-markers",
+    "--ignore=scripts",
 ]
 
 [tool.ruff]

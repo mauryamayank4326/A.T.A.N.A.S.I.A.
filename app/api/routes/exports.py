@@ -93,6 +93,7 @@ async def download_emails(
         f"scan-{scan_id}-emails.csv",
     )
 
+
 @router.get(
     "/scans/{scan_id}.json",
     response_class=Response,
@@ -127,9 +128,7 @@ async def export_scan_json(
         content=content,
         media_type="application/json",
         headers={
-            "Content-Disposition": (
-                f'attachment; filename="maurya-scan-{scan_id}.json"'
-            ),
+            "Content-Disposition": (f'attachment; filename="maurya-scan-{scan_id}.json"'),
             "X-Content-Type-Options": "nosniff",
         },
     )

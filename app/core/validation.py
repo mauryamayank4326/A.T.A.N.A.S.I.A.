@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import math
@@ -10,9 +9,7 @@ class InputValidationError(ValueError):
     """Raised when an application input fails validation."""
 
 
-_DOMAIN_LABEL = re.compile(
-    r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
-)
+_DOMAIN_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 
 
 def normalize_domain(value: str) -> str:
@@ -60,9 +57,7 @@ def normalize_domain(value: str) -> str:
     labels = ascii_domain.split(".")
 
     if len(labels) < 2:
-        raise InputValidationError(
-            "A fully qualified domain name is required."
-        )
+        raise InputValidationError("A fully qualified domain name is required.")
 
     if any(not _DOMAIN_LABEL.fullmatch(label) for label in labels):
         raise InputValidationError("Domain contains an invalid label.")
@@ -100,9 +95,7 @@ def validate_port_list(
         raise InputValidationError("Port limit must be positive.")
 
     if len(ports) > max_ports:
-        raise InputValidationError(
-            f"No more than {max_ports} ports may be requested."
-        )
+        raise InputValidationError(f"No more than {max_ports} ports may be requested.")
 
     normalized: list[int] = []
     seen: set[int] = set()
@@ -129,9 +122,7 @@ def validate_bounded_integer(
         raise InputValidationError(f"{field_name} must be an integer.")
 
     if not minimum <= value <= maximum:
-        raise InputValidationError(
-            f"{field_name} must be between {minimum} and {maximum}."
-        )
+        raise InputValidationError(f"{field_name} must be between {minimum} and {maximum}.")
 
     return value
 
@@ -162,9 +153,7 @@ def validate_search_text(
         raise InputValidationError("Search text is too long.")
 
     if any(ord(char) < 32 and char not in "\t" for char in candidate):
-        raise InputValidationError(
-            "Search text contains control characters."
-        )
+        raise InputValidationError("Search text contains control characters.")
 
     return candidate
 
@@ -176,9 +165,4 @@ def escape_like_pattern(value: str) -> str:
     Use this together with SQLAlchemy's `escape='\\'` argument.
     This is not a replacement for bound SQL parameters.
     """
-    return (
-        value
-        .replace("\\", "\\\\")
-        .replace("%", "\\%")
-        .replace("_", "\\_")
-    )
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
