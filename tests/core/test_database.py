@@ -10,12 +10,17 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.config import Settings
 from app.core.database import (
+    SQLITE_BUSY_TIMEOUT_MS,
     create_database_engine,
     create_session_factory,
     dispose_database,
     initialize_database,
 )
 from app.models import Base
+from app.services.persistence.database_diagnostics import (
+    get_sqlite_diagnostics,
+    get_wal_checkpoint_status,
+)
 
 EXPECTED_TABLES = {
     "targets",
@@ -138,6 +143,25 @@ async def test_sqlite_wal_configuration(
         assert journal_mode.scalar_one().lower() == "wal"
         assert synchronous.scalar_one() == 1
         assert foreign_keys.scalar_one() == 1
+
+
+@pytest.mark.asyncio
+async def test_sqlite_diagnostics_report_configured_values(
+    database_engine: AsyncEngine,
+) -> None:
+    session_factory = create_session_factory(database_engine)
+
+    async with session_factory() as session:
+        diagnostics = await get_sqlite_diagnostics(session)
+        checkpoint = await get_wal_checkpoint_status(session)
+
+    assert diagnostics == {
+        "journal_mode": "wal",
+        "foreign_keys_enabled": True,
+        "busy_timeout_ms": SQLITE_BUSY_TIMEOUT_MS,
+    }
+    assert set(checkpoint) == {"busy", "log_frames", "checkpointed_frames"}
+    assert all(value >= 0 for value in checkpoint.values())
 
 
 @pytest.mark.asyncio

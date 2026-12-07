@@ -40,8 +40,7 @@ class FakeAsyncBackend:
             b"HTTP/1.1 302 Found\r\n"
             b"Location: https://second.example/path\r\n"
             b"Content-Length: 0\r\nConnection: close\r\n\r\n",
-            b"HTTP/1.1 200 OK\r\n"
-            b"Content-Length: 2\r\nConnection: close\r\n\r\nok",
+            b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
         ]
 
     async def connect_tcp(self, host, port, **kwargs):

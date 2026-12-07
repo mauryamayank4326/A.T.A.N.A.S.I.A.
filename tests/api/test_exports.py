@@ -187,12 +187,11 @@ def test_formula_values_are_safe_in_all_exports(client: TestClient):
         assert response.status_code == 200
         assert read_csv(response)[1][0] == safe_value
 
+
 async def test_json_export_returns_404_for_unknown_scan(
     async_client,
 ):
-    response = await async_client.get(
-        f"/api/v1/exports/scans/{uuid4()}.json"
-    )
+    response = await async_client.get(f"/api/v1/exports/scans/{uuid4()}.json")
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "NOT_FOUND"
@@ -201,9 +200,7 @@ async def test_json_export_returns_404_for_unknown_scan(
 async def test_json_export_rejects_invalid_scan_uuid(
     async_client,
 ):
-    response = await async_client.get(
-        "/api/v1/exports/scans/not-a-uuid.json"
-    )
+    response = await async_client.get("/api/v1/exports/scans/not-a-uuid.json")
 
     assert response.status_code == 422
 
@@ -246,21 +243,15 @@ def test_json_export_returns_valid_report_for_existing_scan(
                 "service_name": None,
             }
         ],
-        "discovered_emails": [
-            {"email": "security@example.test", "source": "crtsh"}
-        ],
+        "discovered_emails": [{"email": "security@example.test", "source": "crtsh"}],
     }
     assert body["summary"] == {
         "subdomain_count": len(body["observations"]["subdomains"]),
         "exposed_port_count": len(body["observations"]["exposed_ports"]),
-        "discovered_email_count": len(
-            body["observations"]["discovered_emails"]
-        ),
+        "discovered_email_count": len(body["observations"]["discovered_emails"]),
     }
 
-    generated_at = datetime.fromisoformat(
-        body["generated_at"].replace("Z", "+00:00")
-    )
+    generated_at = datetime.fromisoformat(body["generated_at"].replace("Z", "+00:00"))
     assert generated_at.tzinfo is not None
     assert generated_at.utcoffset() is not None
     assert "credential" not in response.text.lower()
@@ -293,9 +284,7 @@ def test_json_export_hides_internal_error_details(
     scan_id = seed_export_scan(client)
 
     async def fail_report(session, scan_id):
-        raise JSONExportDataError(
-            "credential=private-token database=/internal/path"
-        )
+        raise JSONExportDataError("credential=private-token database=/internal/path")
 
     monkeypatch.setattr(
         "app.api.routes.exports.build_scan_json_report",

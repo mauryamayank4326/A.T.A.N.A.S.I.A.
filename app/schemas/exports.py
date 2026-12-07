@@ -9,6 +9,7 @@ class ExportFormatInfo(BaseModel):
     content_type: str
     description: str
 
+
 class ExportTarget(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -66,9 +67,7 @@ class ReconnaissanceJSONReport(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     schema_version: Literal["1.0"] = "1.0"
-    report_type: Literal["maurya_reconnaissance"] = (
-        "maurya_reconnaissance"
-    )
+    report_type: Literal["maurya_reconnaissance"] = "maurya_reconnaissance"
     generated_at: datetime
     target: ExportTarget
     scan: ExportScan

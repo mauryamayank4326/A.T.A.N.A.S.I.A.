@@ -80,6 +80,22 @@ def _configure_sqlite_connection(
         cursor.close()
 
 
+def install_sqlite_connection_pragmas(engine) -> None:
+    """
+    Install on the synchronous engine underlying an async engine.
+
+    Call once during engine construction, before opening connections.
+    """
+    if engine.dialect.name != "sqlite":
+        return
+
+    event.listen(
+        engine.sync_engine,
+        "connect",
+        _configure_sqlite_connection,
+    )
+
+
 def create_database_engine(settings: Settings) -> AsyncEngine:
     """Create the configured SQLAlchemy asynchronous engine.
 

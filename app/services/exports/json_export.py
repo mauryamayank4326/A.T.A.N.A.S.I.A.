@@ -65,24 +65,16 @@ async def build_scan_json_report(
 
     This function is read-only. It does not commit or modify ORM objects.
     """
-    scan_statement = (
-        select(Scan)
-        .options(selectinload(Scan.target))
-        .where(Scan.id == scan_id)
-    )
+    scan_statement = select(Scan).options(selectinload(Scan.target)).where(Scan.id == scan_id)
 
     scan_result = await session.execute(scan_statement)
     scan = scan_result.scalar_one_or_none()
 
     if scan is None:
-        raise JSONExportScanNotFoundError(
-            f"Scan {scan_id} was not found."
-        )
+        raise JSONExportScanNotFoundError(f"Scan {scan_id} was not found.")
 
     if scan.target is None:
-        raise JSONExportDataError(
-            "The scan does not have an associated target."
-        )
+        raise JSONExportDataError("The scan does not have an associated target.")
 
     subdomain_statement = (
         select(Subdomain)
@@ -111,10 +103,7 @@ async def build_scan_json_report(
     port_result = await session.execute(port_statement)
     email_result = await session.execute(email_statement)
 
-    subdomains = [
-        ExportSubdomain(hostname=item.fqdn)
-        for item in subdomain_result.scalars().all()
-    ]
+    subdomains = [ExportSubdomain(hostname=item.fqdn) for item in subdomain_result.scalars().all()]
 
     ports = [
         ExportExposedPort(

@@ -19,24 +19,28 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.43.0
-- **Lifecycle:** Day 43 / 50
-
-Day 43 introduces a shared resilience layer for external reconnaissance providers.
+- **Development milestone:** 0.44.0
+- **Lifecycle:** Day 44 / 50
 
 Objectives
 
-- Define explicit connect, read, write, and pool timeouts.
-- Add bounded retries with exponential backoff and jitter.
-- Respect Retry-After for HTTP 429 responses, within a configured maximum.
-- Retry only transient failures.
-- Avoid retrying non-idempotent requests automatically.
-- Keep concurrency bounded to prevent overwhelming providers.
-- Preserve provider-specific error types and safe error messages.
-- Ensure retry logic never bypasses Day 42's destination allowlists or redirect restrictions.
-Expected outcome
+1. Verify SQLite Write-Ahead Logging (WAL) behavior.
+2. Test simultaneous database readers and writers.
+3. Validate transaction commit and rollback behavior.
+4. Detect and handle SQLite database lock contention.
+5. Confirm that concurrent scans do not create duplicate observations.
+6. Verify foreign-key constraints and referential integrity.
+7. Measure database operation duration under concurrent workloads.
+8. Ensure application sessions are isolated and correctly closed.
 
-A temporary outage at Shodan or crt.sh should not immediately fail an entire reconnaissance run. The application should make a small, controlled number of attempts and then report a clear provider-level failure.
+Expected outcomes
+
+- Concurrent reconnaissance writes should not silently lose observations.
+- Failed transactions should roll back completely.
+- Readers should remain able to access committed data while a writer is active.
+- Duplicate observations should be prevented by database constraints.
+- Database lock errors should be surfaced and handled predictably.
+- All test cases should use isolated temporary databases.
 
 ### Dashboard design direction
 
