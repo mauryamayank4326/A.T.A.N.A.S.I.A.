@@ -25,6 +25,11 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.docker.example
+!.env.compose.example
+
+# Docker deployment secrets
+secrets/
 
 # ============================================================
 # Testing / Tooling
@@ -49,10 +54,13 @@ htmlcov/
 *.log
 logs/
 
-# SQLite
+# Runtime databases and data
+data/
 *.db
 *.db-shm
 *.db-wal
+*.sqlite
+*.sqlite3
 
 # ============================================================
 # OS
