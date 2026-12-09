@@ -19,31 +19,41 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.45.0
-- **Lifecycle:** Day 45 / 50
+- **Development milestone:** 0.47.0
+- **Lifecycle:** Day 47 / 50
 
-Until now, M.A.U.R.Y.A. has been developed primarily as a Python application running in a local development environment.
+A Docker image solves application packaging, but it does not fully define how an application should be operated.
 
-That creates deployment risks:
-- Different Python versions between development and production.
-- Missing system dependencies.
-- Different environment variables.
-- Incorrect filesystem permissions.
-- SQLite database files disappearing when containers are recreated.
-- Application processes running with excessive privileges.
-- No standardized container health monitoring.
-
-Day 46 addresses these problems by creating a Docker image that can run consistently across supported environments.
+Day 47 introduces Docker Compose to coordinate the application container and its reverse proxy while keeping configuration and persistent storage outside the image.
 
 Deliverables
+File	                          Responsibility
+compose.yaml	                  Define application and proxy services
+docker/nginx/default.conf	      Reverse proxy configuration
+.env.compose.example	          Compose runtime configuration template
+.gitignore	                    Exclude local deployment secrets
+docker/README.md	              Extend deployment instructions
 
-Deliverable	           Purpose
-Dockerfile	           Reproducible application image
-.dockerignore	         Exclude unnecessary and sensitive files
-docker/healthcheck.py	 Container health verification
-.env.docker.example	   Document runtime configuration
-docker/README.md	     Build and run instructions
-Docker verification	   Validate image, startup, health, and persistence
+Deployment design
+           Host / external gateway
+      HTTP entry point · localhost:8080
+                    |
+                    V
+            Nginx reverse proxy
+    Request forwarding · response headers
+                    |
+                    V
+             M.A.U.R.Y.A. API
+ FastAPI · Uvicorn · reconnaissance services
+                    |
+                    V
+         Persistent Docker volume
+ SQLite database · WAL files · application data
+
+
+Architecture decision: SQLite is embedded in the application, so it does not need a separate database container. This design uses two services: the API and Nginx. It avoids introducing an unnecessary database service.
+
+The Nginx service is an HTTP reverse proxy, not a complete TLS termination solution. Production internet exposure should place a properly configured TLS gateway or load balancer in front of it.
 
 ### Dashboard design direction
 

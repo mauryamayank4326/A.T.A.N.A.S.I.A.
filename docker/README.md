@@ -140,3 +140,87 @@ docker rm maurya-api
 
 The named volume should be retained when replacing the
 container so that SQLite data remains available.
+
+
+# M.A.U.R.Y.A. Docker Compose Operations
+
+## Prerequisites
+
+- Docker Engine
+- Docker Compose v2
+- Existing M.A.U.R.Y.A. Dockerfile
+
+## Prepare environment
+
+```bash
+cp .env.compose.example .env.compose
+```
+
+Edit `.env.compose` and provide the required settings.
+
+## Validate configuration
+
+```bash
+docker compose config
+```
+
+## Build services
+
+```bash
+docker compose build
+```
+
+## Start deployment
+
+```bash
+docker compose up -d
+```
+
+## Check services
+
+```bash
+docker compose ps
+```
+
+## View application logs
+
+```bash
+docker compose logs -f app
+```
+
+## View proxy logs
+
+```bash
+docker compose logs -f proxy
+```
+
+## Verify application
+
+```bash
+curl -i http://127.0.0.1:8080/health
+```
+
+## Stop services
+
+```bash
+docker compose down
+```
+
+The named database volume is retained.
+
+## Rebuild after application changes
+
+```bash
+docker compose build app
+docker compose up -d --no-deps app
+```
+
+## Database volume
+
+The application database is stored in the
+`maurya_data` named Docker volume.
+
+Do not use `docker compose down -v` during
+normal upgrades because it deletes Compose-managed
+volumes and can destroy database data.
+
