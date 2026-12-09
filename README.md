@@ -22,70 +22,28 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 - **Development milestone:** 0.45.0
 - **Lifecycle:** Day 45 / 50
 
-Objectives
-1. Validate the complete scan lifecycle from API request to persisted results.
-2. Verify that provider failures do not silently corrupt scan state.
-3. Test input validation and outbound security protections.
-4. Confirm retry and timeout behavior under simulated provider failures.
-5. Verify persistence rollback and concurrent database behavior.
-6. Test CSV and JSON export endpoints.
-7. Confirm error responses do not leak credentials, internal paths, or raw exceptions.
-8. Run the full regression suite and prepare the Week 9 security-hardening milestone report.
+Until now, M.A.U.R.Y.A. has been developed primarily as a Python application running in a local development environment.
 
-Expected end-to-end workflow
+That creates deployment risks:
+- Different Python versions between development and production.
+- Missing system dependencies.
+- Different environment variables.
+- Incorrect filesystem permissions.
+- SQLite database files disappearing when containers are recreated.
+- Application processes running with excessive privileges.
+- No standardized container health monitoring.
 
-User submits scan request
-          |
-          v
-API input validation
-          |
-          v
-Create pending scan
-          |
-          v
-Transition scan to RUNNING
-          |
-          v
-Execute reconnaissance tasks
-          |
-          +------> crt.sh
-          |
-          +------> Shodan
-          |
-          +------> TCP probing
-          |
-          +------> Email harvesting
-          |
-          v
-Collect task results
-          |
-          v
-Persist observations transactionally
-          |
-          v
-Transition scan to COMPLETED
-          |
-          v
-Dashboard and export endpoints
+Day 46 addresses these problems by creating a Docker image that can run consistently across supported environments.
 
+Deliverables
 
-Failure path:
-Provider or persistence failure
-          |
-          v
-Capture safe failure information
-          |
-          v
-Mark scan FAILED
-          |
-          v
-Preserve rollback guarantees
-          |
-          v
-Return controlled error information
-
-
-Integration concern: The Day 29/Day 28 design has a known consistency gap because persistence can commit before the scan is marked completed. Day 45 must explicitly test this case. It must not claim atomic scan completion until transaction ownership has been redesigned and verified.
+Deliverable	           Purpose
+Dockerfile	           Reproducible application image
+.dockerignore	         Exclude unnecessary and sensitive files
+docker/healthcheck.py	 Container health verification
+.env.docker.example	   Document runtime configuration
+docker/README.md	     Build and run instructions
+Docker verification	   Validate image, startup, health, and persistence
 
 ### Dashboard design direction
 

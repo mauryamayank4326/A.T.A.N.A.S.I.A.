@@ -148,8 +148,8 @@ async def dashboard_telemetry(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
-    target_id: Annotated[UUID | None, Query()] = None,
-    scan_id: Annotated[UUID | None, Query()] = None,
+    target_id: Annotated[UUID | Literal[""] | None, Query()] = None,
+    scan_id: Annotated[UUID | Literal[""] | None, Query()] = None,
     search: Annotated[str | None, Query(max_length=200)] = None,
     sort_by: Annotated[str, Query(max_length=50)] = "name",
     sort_order: Literal["asc", "desc"] = Query(default="asc"),
@@ -161,6 +161,9 @@ async def dashboard_telemetry(
     email_query: Annotated[str | None, Query(max_length=200)] = None,
 ):
     """Render persisted reconnaissance telemetry."""
+
+    target_id = None if target_id == "" else target_id
+    scan_id = None if scan_id == "" else scan_id
 
     telemetry = await get_telemetry(
         session,
