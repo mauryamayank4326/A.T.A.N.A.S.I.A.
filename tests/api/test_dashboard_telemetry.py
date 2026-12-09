@@ -130,6 +130,15 @@ def test_telemetry_accepts_search(client: TestClient):
     assert response.status_code == 200
 
 
+def test_telemetry_ignores_empty_uuid_filters(client: TestClient):
+    response = client.get(
+        "/dashboard/telemetry",
+        params={"target_id": "", "scan_id": ""},
+    )
+
+    assert response.status_code == 200
+
+
 def test_telemetry_accepts_sort_order(client: TestClient):
     response = client.get(
         "/dashboard/telemetry",
