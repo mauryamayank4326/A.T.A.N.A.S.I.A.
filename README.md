@@ -19,41 +19,30 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.47.0
-- **Lifecycle:** Day 47 / 50
+- **Development milestone:** 0.48.0
+- **Lifecycle:** Day 48 / 50
 
-A Docker image solves application packaging, but it does not fully define how an application should be operated.
+The objective is to introduce a consistent CI pipeline that validates M.A.U.R.Y.A. before changes are merged.
 
-Day 47 introduces Docker Compose to coordinate the application container and its reverse proxy while keeping configuration and persistent storage outside the image.
+The workflow will automate:
+- Python dependency installation.
+- Ruff linting.
+- Python compilation checks.
+- Automated pytest execution.
+- Docker Compose configuration validation.
+- Docker image build verification.
+- Pull-request and branch-push validation.
 
-Deliverables
-File	                          Responsibility
-compose.yaml	                  Define application and proxy services
-docker/nginx/default.conf	      Reverse proxy configuration
-.env.compose.example	          Compose runtime configuration template
-.gitignore	                    Exclude local deployment secrets
-docker/README.md	              Extend deployment instructions
+Expected outcome: a pull request cannot be considered ready merely because the developer's local environment works. The project must also pass its automated quality gates.
 
-Deployment design
-           Host / external gateway
-      HTTP entry point · localhost:8080
-                    |
-                    V
-            Nginx reverse proxy
-    Request forwarding · response headers
-                    |
-                    V
-             M.A.U.R.Y.A. API
- FastAPI · Uvicorn · reconnaissance services
-                    |
-                    V
-         Persistent Docker volume
- SQLite database · WAL files · application data
+Day 48 scope boundaries
 
-
-Architecture decision: SQLite is embedded in the application, so it does not need a separate database container. This design uses two services: the API and Nginx. It avoids introducing an unnecessary database service.
-
-The Nginx service is an HTTP reverse proxy, not a complete TLS termination solution. Production internet exposure should place a properly configured TLS gateway or load balancer in front of it.
+Included	                                    Not included
+GitHub Actions workflows	                    Production deployment
+Python lint and tests	                        Automatic release publication
+Docker image build	                          GHCR release publishing
+Compose configuration validation	            Kubernetes deployment
+CI permissions and secrets guidance	          Production credentials in CI
 
 ### Dashboard design direction
 

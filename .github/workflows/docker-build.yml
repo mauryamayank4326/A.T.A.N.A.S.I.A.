@@ -1,0 +1,44 @@
+
+name: M.A.U.R.Y.A. Docker Build
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "feat/**"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maurya-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-build:
+    name: Build Container Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build M.A.U.R.Y.A. image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: maurya:ci-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
