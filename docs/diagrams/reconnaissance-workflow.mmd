@@ -1,0 +1,14 @@
+
+flowchart TD
+    Client[Authorized client] -->|POST /api/v1/scans| TargetCheck[Look up existing target]
+    TargetCheck -->|Not found| NotFound[404 response]
+    TargetCheck -->|Found| Create[Persist pending scan]
+    Create --> HasKey{Shodan API key configured?}
+    HasKey -->|No| Stored[Return persisted scan]
+    HasKey -->|Yes| Shodan[Shodan task]
+    HasKey -->|Yes| TCP[TCP port task]
+    Shodan --> Persist[Persist supported results]
+    TCP --> Persist
+    Persist --> Lifecycle[Finalize scan lifecycle]
+    Lifecycle --> Dashboard[Dashboard and exports]
+    Stored --> Dashboard

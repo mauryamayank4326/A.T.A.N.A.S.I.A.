@@ -4,6 +4,18 @@
 
 M.A.U.R.Y.A. is a Python-based external attack surface management and cyber threat intelligence platform. It provides an asynchronous FastAPI backend for orchestrating reconnaissance tasks, tracking scans and targets, and persisting discovery data in SQLite.
 
+It is a modular reconnaissance and threat-intelligence dashboard designed to consolidate authorized intelligence-gathering operations and present their results through a centralized interface.
+
+## Project Objectives
+
+- Organize reconnaissance workflows.
+- Integrate passive intelligence sources.
+- Support controlled TCP service observations.
+- Persist scan and asset information.
+- Present reconnaissance telemetry.
+- Generate structured CSV and JSON reports.
+- Provide configurable deployment through Docker.
+
 ## Features
 
 - **Concurrent reconnaissance orchestration** with configurable concurrency and per-task timeouts
@@ -19,60 +31,69 @@ M.A.U.R.Y.A. is a Python-based external attack surface management and cyber thre
 
 ## Current status
 
-- **Development milestone:** 0.48.0
-- **Lifecycle:** Day 48 / 50
+- **Development milestone:** 0.49.0
+- **Lifecycle:** Day 49 / 50
 
-The objective is to introduce a consistent CI pipeline that validates M.A.U.R.Y.A. before changes are merged.
+The principal objective is to create a complete technical documentation foundation before the final v1.0.0 release milestone.
 
-The workflow will automate:
-- Python dependency installation.
-- Ruff linting.
-- Python compilation checks.
-- Automated pytest execution.
-- Docker Compose configuration validation.
-- Docker image build verification.
-- Pull-request and branch-push validation.
+Documentation will cover:
+- Project overview and objectives.
+- System architecture and component relationships.
+- Application directory structure.
+- Technology stack and dependencies.
+- API endpoint reference.
+- Database architecture and relationships.
+- Reconnaissance workflow.
+- Security controls and limitations.
+- Docker and Docker Compose deployment.
+- Configuration and environment variables.
+- Testing and troubleshooting.
+- Operational maintenance and backup procedures.
 
-Expected outcome: a pull request cannot be considered ready merely because the developer's local environment works. The project must also pass its automated quality gates.
+Expected outcome
 
-Day 48 scope boundaries
+A developer or evaluator should be able to understand the application architecture, configure the development environment, run the application, inspect its API, and follow the deployment instructions without relying entirely on the original development conversation.
 
-Included	                                    Not included
-GitHub Actions workflows	                    Production deployment
-Python lint and tests	                        Automatic release publication
-Docker image build	                          GHCR release publishing
-Compose configuration validation	            Kubernetes deployment
-CI permissions and secrets guidance	          Production credentials in CI
+Documentation scope
 
-### Dashboard design direction
+*Document*                            *Purpose*
+README.md	                          Project introduction and quick start
+docs/ARCHITECTURE.md	              System architecture
+docs/API_REFERENCE.md	              API endpoints and response behavior
+docs/DATABASE.md	                  Data model and persistence
+docs/SECURITY.md	                  Security boundaries and controls
+docs/DEPLOYMENT.md                	Docker deployment instructions
+docs/DEVELOPMENT.md               	Local development and testing
+docs/diagrams/	                    Architecture and workflow diagrams
+### Dashboard
 
-The interface will follow a security operations center (SOC) aesthetic:
+The application includes a server-rendered dashboard for overview metrics,
+analytics, targets, target details, and reconnaissance telemetry. The public
+target-management API is not implemented; targets must currently be created
+through the database or application code before scans can be submitted.
 
-- Dark background.
-- High-contrast typography.
-- Subtle borders and panels.
-- Clear operational status indicators.
-- Responsive navigation.
-- Compact data tables.
-- Minimal decorative elements.
+## Technology Stack
 
-The dashboard, Jinja2 templates, and static asset directories are not yet present in the current application.
-
-## Technology stack
-
-- Python 3.10+
+- Python
 - FastAPI
+- asyncio
 - Pydantic and Pydantic Settings
-- SQLAlchemy 2.x with async SQLite
+- SQLAlchemy 2.x
+- SQLite with aiosqlite
 - HTTPX
-- Uvicorn
+- Jinja2
+- Chart.js
+- Docker and Docker Compose
+- GitHub Actions
 - pytest and Ruff
 
 ## Project structure
 
 ```text
 app/
-├── api/v1/          # Health and scan API routes
+├── api/
+│   ├── routes/      # Analytics, dashboard, and export routes
+│   └── v1/          # Health and scan API routes
 ├── core/            # Database and observability setup
 ├── models/          # SQLAlchemy persistence models
 ├── schemas/         # Request and response models
@@ -81,15 +102,24 @@ app/
 │   ├── orchestration/ # Concurrent reconnaissance and persistence
 │   ├── persistence/ # Reconnaissance result storage
 │   └── recon/       # Shodan, TCP, WHOIS, email, and passive collectors
+├── templates/
+├── static/
 tests/               # Unit and integration tests
 data/                # Local SQLite database
 ```
+
+## Prerequisites
+
+- Python 3.10 through 3.13; the pinned dependency set does not currently install on Python 3.14
+- Git
+- Docker Engine
+- Docker Compose plugin
 
 ## Getting started
 
 ### Requirements
 
-- Python 3.10 or newer
+- Python 3.10 through 3.13 (the pinned dependency set does not install on Python 3.14)
 - A virtual environment tool such as `venv`
 
 ### Installation
@@ -173,7 +203,7 @@ Content-Type: application/json
 
 Response status: `201 Created`
 
-When `MAURYA_SHODAN_API_KEY` is configured, a new scan runs the Shodan and TCP port reconnaissance tasks concurrently. Without a Shodan key, the scan remains persisted with no reconnaissance tasks launched.
+When `MAURYA_SHODAN_API_KEY` is non-empty, a new scan runs Shodan and TCP-port tasks concurrently. If the variable is omitted, the scan remains pending without starting tasks. An empty value is not treated as omitted by the current settings model: the checked-in example env files use an empty assignment, which still starts the tasks (Shodan then reports a configuration error while TCP probing runs). Remove the variable from the env file to leave it unset.
 
 The public target-management endpoints are not yet implemented, so test and application code that creates targets must use the target model or database session directly.
 
@@ -252,4 +282,32 @@ The operator is responsible for complying with applicable law, provider terms, r
 
 ## Development status
 
-The backend API, database models, orchestration framework, reconnaissance services, and test suite are implemented. A dashboard and public target-management API are not yet part of the current application.
+The backend API, database models, orchestration framework, reconnaissance
+services, dashboard, and test suite are implemented. A public
+target-management API is not yet part of the current application.
+
+## Documentation
+
+- Architecture: docs/ARCHITECTURE.md
+- API reference: docs/API_REFERENCE.md
+- Database: docs/DATABASE.md
+- Security: docs/SECURITY.md
+- Deployment: docs/DEPLOYMENT.md
+- Development: docs/DEVELOPMENT.md
+- Troubleshooting: docs/TROUBLESHOOTING.md
+
+## Responsible Use
+
+Use M.A.U.R.Y.A. only against systems for which
+you have explicit authorization.
+
+Passive intelligence gathering and active network
+probing must be performed within the applicable
+authorization and operational boundaries.
+
+## Project Status
+
+The v0.50.0 release is governed by the final verification
+and release checklist. Documentation does not itself
+establish that every planned feature has been implemented
+or independently tested.

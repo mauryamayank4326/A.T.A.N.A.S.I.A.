@@ -1,0 +1,10 @@
+
+flowchart TB
+    Client[Local Client]
+    Proxy[Nginx service: proxy]
+    App[FastAPI service: app]
+    Volume[(maurya_data volume)]
+
+    Client -->|HTTP| Proxy
+    Proxy -->|Internal HTTP| App
+    App --> Volume

@@ -1,0 +1,38 @@
+
+erDiagram
+    TARGET ||--o{ SCAN : owns
+    SCAN ||--o{ SUBDOMAIN : discovers
+    SCAN ||--o{ EXPOSED_PORT : observes
+    SCAN ||--o{ DISCOVERED_EMAIL : extracts
+
+    TARGET {
+        string id PK
+        string domain UK
+    }
+
+    SCAN {
+        string id PK
+        string target_id FK
+        string status
+        datetime started_at
+        datetime completed_at
+    }
+
+    SUBDOMAIN {
+        string id PK
+        string scan_id FK
+    }
+
+    EXPOSED_PORT {
+        string id PK
+        string scan_id FK
+        string host
+        integer port
+        string protocol
+        string service_name
+    }
+
+    DISCOVERED_EMAIL {
+        string id PK
+        string scan_id FK
+    }
