@@ -26,16 +26,6 @@ jobs:
     name: Python Quality Checks
     runs-on: ubuntu-latest
 
-    env:
-      MAURYA_APP_NAME: M.A.U.R.Y.A.
-      MAURYA_ENVIRONMENT: test
-      MAURYA_DEBUG: "false"
-      MAURYA_LOG_LEVEL: WARNING
-      MAURYA_API_PREFIX: /api/v1
-      MAURYA_DATABASE_URL: sqlite+aiosqlite:///./ci-test.db
-      MAURYA_HTTP_TIMEOUT_SECONDS: "10"
-      MAURYA_MAX_CONCURRENCY: "5"
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
