@@ -1,0 +1,23 @@
+
+flowchart TB
+    User[Authorized User]
+    Proxy[Nginx]
+    API[FastAPI]
+    Recon[Reconnaissance Services]
+    Analytics[Analytics Services]
+    Exports[Export Services]
+    Dashboard[Server-rendered Dashboard]
+    Presentation[Jinja2 Templates and Static Assets]
+    Database[(SQLite)]
+
+    User --> Proxy
+    Proxy --> API
+    API --> Recon
+    API --> Analytics
+    API --> Exports
+    API --> Dashboard
+    Recon --> Database
+    Analytics --> Database
+    Exports --> Database
+    Dashboard --> Database
+    Dashboard --> Presentation
