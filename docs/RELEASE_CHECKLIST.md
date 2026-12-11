@@ -64,7 +64,7 @@ or CI approval.
 ## 7. Release
 
 - [x] Day48 pytest exit-code-1 failure investigated and resolved: workflow-level `MAURYA_` settings overrode `Settings` defaults; removed in `a122a00`, with follow-up CI passing on `11f9976`.
-- [ ] CI workflows pass for the current release-preparation commit; local checks pass, but pending changes have not been pushed.
+- [x] CI workflows pass for preparation commit `3454434`: [CI run](https://github.com/mauryamayank4326/A.T.A.N.A.S.I.A./actions/runs/48719971661) and [Docker Build run](https://github.com/mauryamayank4326/A.T.A.N.A.S.I.A./actions/runs/48719971602). Require passing checks on the latest release-branch commit before tagging.
 - [ ] Release policy requires successful CI before a version tag is created; the release workflow does not run pytest.
 - [x] `actions/checkout@v7` compatibility verified by successful CI on the current workflow baseline.
 - [ ] Third-party action versions are reviewed and pinned to verified commit SHAs where required.
@@ -89,7 +89,7 @@ Release status:
 
 Release owner:
 Release date: Not released
-Release commit: Local preparation commit; not pushed or merged.
+Release branch: `release/v1.0.0`, pushed at preparation commit `3454434`; awaiting PR merge.
 Git tag: Not created.
 Container image: `maurya:release-candidate` built and health/storage-tested locally; not published.
-Known limitations: The local `release/v1.0.0` commit is not pushed; CI has not run on it. GitHub CLI is blocked by snap/AppArmor confinement; required CI/tag policy, branch protection, GHCR publishing policy/visibility, merge, tag, and publication remain unverified or incomplete.
+Known limitations: The release branch is pushed but not merged. GitHub CLI is blocked by snap/AppArmor confinement and the browser is signed out, so the PR cannot be created or merged here. Required CI/tag policy, branch protection, GHCR publishing policy/visibility, tag, and publication remain unverified or incomplete.
