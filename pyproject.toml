@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maurya"
-version = "0.1.0"
+version = "1.0.0"
 description = "M.A.U.R.Y.A. - Modern OSINT & Threat Recon Dashboard"
 requires-python = ">=3.10"
 readme = "README.md"
