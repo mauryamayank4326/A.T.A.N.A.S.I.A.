@@ -49,7 +49,7 @@ or CI approval.
 - [x] Health check passes on the release-candidate image.
 - [x] Persistent storage verified across container removal/recreation using a disposable volume.
 - [x] Compose configuration validates.
-- [ ] Container logs reviewed.
+- [x] Container logs reviewed on 2026-12-11; live Compose API/proxy logs contained no tracebacks, errors, warnings, or 5xx responses, and the proxy health endpoint returned `status=ok` with the database connected.
 
 ## 6. Documentation
 
@@ -63,22 +63,35 @@ or CI approval.
 
 ## 7. Release
 
-- [x] Day48 pytest exit-code-1 failure investigated and resolved: workflow-level `MAURYA_` settings overrode `Settings` defaults; removed in `a122a00`, with follow-up CI passing on `11f9976`.
-- [x] CI workflows pass for preparation commit `3454434`: [CI run](https://github.com/mauryamayank4326/A.T.A.N.A.S.I.A./actions/runs/48719971661) and [Docker Build run](https://github.com/mauryamayank4326/A.T.A.N.A.S.I.A./actions/runs/48719971602). Require passing checks on the latest release-branch commit before tagging.
-- [ ] Release policy requires successful CI before a version tag is created; the release workflow does not run pytest.
-- [x] `actions/checkout@v7` compatibility verified by successful CI on the current workflow baseline.
-- [ ] Third-party action versions are reviewed and pinned to verified commit SHAs where required.
-- [x] Release workflow reviewed; it is tag-triggered and publishes the version tag and mutable `latest` image tag.
-- [x] Release version updated to 1.0.0 in project and runtime metadata.
-- [x] Release commit reviewed.
-- [ ] Release branch merged to the default branch.
-- [ ] v1.0.0 tag created.
-- [ ] Release artifacts built.
-- [ ] Deployment references the version tag or image digest, not the mutable `latest` tag.
+- [x] Day48 pytest exit-code-1 failure investigated and resolved.
+- [x] CI workflows pass for preparation commit `3454434`; latest release-branch CI remains a pre-tag gate.
+- [x] Release policy requires successful CI before tag creation.
+- [x] Third-party actions are pinned to verified commit SHAs.
+- [x] Release workflow is tag-triggered and publishes only the version tag.
+- [x] Release version is 1.0.0 in project and runtime metadata.
+- [x] Release branch was merged to `main` via PR #54.
+- [x] `v1.0.0` annotated tag was created and pushed to `origin`.
+- [x] Local release artifact was built and verified.
+- [x] Deployment is pinned to `ghcr.io/mauryamayank4326/maurya:v1.0.0`.
 - [ ] Repository and organization policies allow GHCR package publishing.
 - [ ] GHCR package visibility and access permissions are verified.
 - [ ] GitHub Release published.
 - [ ] Published artifacts verified.
+
+## Checked Release Remarks
+
+- **CI recovery:** The workflow-level `MAURYA_` settings override was removed in `a122a00`; follow-up CI passed on `11f9976`. Preparation commit `3454434` also passed CI and Docker Build runs.
+- **Action pins:** `actions/checkout` `3d3c42e5...`, `actions/setup-python` `6d4fd22b...`, `docker/setup-buildx-action` `f87e5991...`, `docker/login-action` `c94ce9fb...`, and `docker/build-push-action` `c3c9e263...` are pinned.
+- **Release state:** `release/v1.0.0` merged to `main` at `e255182` through PR #54. Annotated tag `v1.0.0` resolves to that commit.
+- **Local artifact:** Docker image `ghcr.io/mauryamayank4326/maurya:v1.0.0` builds locally with image ID `sha256:3c9da8e916806b817bd5f68bc14c1e96482bcdd0aa11cfeb785fd1cb8da4d615`.
+- **Deployment:** Compose is pinned to the corrected GHCR version tag and is healthy; the `/api/v1/health` endpoint reports `status=ok` with the database connected.
+
+## Unchecked Release Remarks
+
+- **GHCR publishing policy:** The owner `mauryamayank4326` is a personal account, and no organization policy context is available. The workflow requests `packages: write`, but the last tag-triggered run failed at “Build and publish container” after login. The invalid repository-name tag was corrected to `ghcr.io/mauryamayank4326/maurya:v1.0.0`; repository policy and a successful rerun still require authenticated verification.
+- **GHCR visibility and access:** Anonymous checks for `v1.0.0` returned `401`/`404`. Package visibility and access settings require authenticated GitHub access, so no public package is currently verifiable.
+- **GitHub Release:** The API returned `404` for a `v1.0.0` release. Release run `48811630546` failed before “Generate release notes,” so no release was published by automation.
+- **Published artifacts:** The GitHub Release API returned `404`, and anonymous GHCR manifest checks returned `401`/`404`. No published container image or release asset could therefore be verified.
 
 ## Final Approval
 
@@ -87,9 +100,11 @@ Release status:
 - [ ] Approved
 - [x] Blocked
 
+Approval reason: Release publication and verification are incomplete. Authentication and package/settings access could not be completed in this environment, and run `48811630546` did not publish the container or GitHub Release. No final approval should be granted until a successful authenticated rerun and artifact verification are completed.
+
 Release owner:
 Release date: Not released
-Release branch: `release/v1.0.0`, pushed at preparation commit `3454434`; awaiting PR merge.
-Git tag: Not created.
-Container image: `maurya:release-candidate` built and health/storage-tested locally; not published.
-Known limitations: The release branch is pushed but not merged. GitHub CLI is blocked by snap/AppArmor confinement and the browser is signed out, so the PR cannot be created or merged here. Required CI/tag policy, branch protection, GHCR publishing policy/visibility, tag, and publication remain unverified or incomplete.
+Release branch: `release/v1.0.0`, pushed at preparation commit `3454434`; merged to `main` via PR #54 at merge commit `e255182`.
+Git tag: `v1.0.0` created and pushed to `origin` at merge commit `e255182`.
+Container image: `ghcr.io/mauryamayank4326/maurya:v1.0.0` built and deployment-tested locally; image ID `sha256:3c9da8e916806b817bd5f68bc14c1e96482bcdd0aa11cfeb785fd1cb8da4d615`. Live Compose deployment is healthy and responds `status=ok`. Not published.
+Known limitations: GitHub CLI is blocked by snap/AppArmor confinement and no authenticated GitHub token is available, so authenticated GHCR settings, package verification, GitHub Release publication, and final approval require the release owner.
