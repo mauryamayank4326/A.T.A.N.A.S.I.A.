@@ -4,7 +4,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: maurya:day47
+    image: ghcr.io/mauryamayank4326/maurya:v1.0.0
     container_name: maurya-api
 
     env_file:
