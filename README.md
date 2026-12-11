@@ -31,40 +31,38 @@ It is a modular reconnaissance and threat-intelligence dashboard designed to con
 
 ## Current status
 
-- **Development milestone:** 0.49.0
-- **Lifecycle:** Day 49 / 50
+- **Development milestone:** 0.50.0
+- **Lifecycle:** Day 50 / 50
 
-The principal objective is to create a complete technical documentation foundation before the final v1.0.0 release milestone.
+The principal objective is to prepare M.A.U.R.Y.A. for its first formal release.
 
-Documentation will cover:
-- Project overview and objectives.
-- System architecture and component relationships.
-- Application directory structure.
-- Technology stack and dependencies.
-- API endpoint reference.
-- Database architecture and relationships.
-- Reconnaissance workflow.
-- Security controls and limitations.
-- Docker and Docker Compose deployment.
-- Configuration and environment variables.
-- Testing and troubleshooting.
-- Operational maintenance and backup procedures.
+Day 50 brings together the work from all ten development weeks:
+Week	Days	  Milestone
+01	  01–05	  Requirements, environment and project foundation
+02	  06–10	  Database architecture and ORM foundation
+03	  11–15	  FastAPI application and scan API
+04	  16–20	  Passive intelligence ingestion
+05	  21–25	  Shodan integration and TCP reconnaissance
+06	  26–30	  Persistence, orchestration and scan lifecycle
+07	  31–35	  Dashboard and reconnaissance telemetry
+08	  36–40	  Analytics and data exports
+09	  41–45	  Input security, outbound protection and regression testing
+10	  46–50	  Containerization, CI/CD, documentation and release
 
-Expected outcome
+Day 50 deliverables
+- Final repository and source review.
+- Full regression testing.
+- Security regression verification.
+- Docker build and Compose verification.
+- Release checklist.
+- Changelog and version metadata.
+- Git tag preparation.
+- GitHub Release workflow.
+- Container publishing preparation.
+- Final release notes.
 
-A developer or evaluator should be able to understand the application architecture, configure the development environment, run the application, inspect its API, and follow the deployment instructions without relying entirely on the original development conversation.
+Expected outcome: a reproducible, reviewed, tested release candidate that can be promoted to M.A.U.R.Y.A. v1.0.0 after all acceptance conditions are satisfied.
 
-Documentation scope
-
-*Document*                            *Purpose*
-README.md	                          Project introduction and quick start
-docs/ARCHITECTURE.md	              System architecture
-docs/API_REFERENCE.md	              API endpoints and response behavior
-docs/DATABASE.md	                  Data model and persistence
-docs/SECURITY.md	                  Security boundaries and controls
-docs/DEPLOYMENT.md                	Docker deployment instructions
-docs/DEVELOPMENT.md               	Local development and testing
-docs/diagrams/	                    Architecture and workflow diagrams
 ### Dashboard
 
 The application includes a server-rendered dashboard for overview metrics,
@@ -256,17 +254,16 @@ Run the test suite:
 pytest -v
 ```
 
-Run lint and formatting checks:
+Run the lint check:
 
 ```bash
 ruff check .
-ruff format --check .
 ```
 
-Format source and test files:
+Format application and test files when needed:
 
 ```bash
-ruff format .
+ruff format app tests
 ```
 
 ## Authorization and responsible use
@@ -307,7 +304,6 @@ authorization and operational boundaries.
 
 ## Project Status
 
-The v0.50.0 release is governed by the final verification
-and release checklist. Documentation does not itself
-establish that every planned feature has been implemented
-or independently tested.
+The proposed v1.0.0 release is governed by the final verification
+and release checklist. It remains unpublished until all acceptance
+gates pass and the released source and artifacts are verified.

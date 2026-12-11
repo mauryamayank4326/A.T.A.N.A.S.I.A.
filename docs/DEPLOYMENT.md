@@ -75,7 +75,32 @@ shutdown procedure.
 Preserve the database and any required operational
 configuration separately.
 
-## 9. Production Considerations
+## 9. Restore
+
+Restore during a maintenance window. Keep a separate copy of the current
+database before replacing it, and stop the app so no writer can modify the
+SQLite database:
+
+```bash
+docker compose stop app
+docker compose cp /path/to/verified-backup.db app:/app/data/restore.db
+```
+
+Use the SQLite backup API from a one-off app container to restore the file,
+then run an integrity check before restarting the service:
+
+```bash
+docker compose run --rm --no-deps --entrypoint python app -c \
+	"import sqlite3; source=sqlite3.connect('/app/data/restore.db'); target=sqlite3.connect('/app/data/maurya.db'); source.backup(target); target.close(); source.close()"
+docker compose run --rm --no-deps --entrypoint python app -c \
+	"import sqlite3; db=sqlite3.connect('/app/data/maurya.db'); print(db.execute('PRAGMA integrity_check').fetchone()[0]); db.close()"
+docker compose start app
+```
+
+Confirm the integrity check prints `ok`, then verify the health endpoint. Keep
+the pre-restore copy until application data has been checked.
+
+## 10. Production Considerations
 
 Before public deployment:
 
